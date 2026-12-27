@@ -1,0 +1,197 @@
+package com.zhao.appdrawer;
+
+import android.app.usage.UsageStats;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.LruCache;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Thread-safe app scanner & downscaled icon cache (LruCache + ConcurrentHashMap).
+ * Loads rules from assets/default_rules.json, computes Pinyin, resolves multi-tags,
+ * and integrates optional UsageStatsManager metrics.
+ */
+public class AppRepository {
+    private static final int ICON_PX = 144; // crisp on xxxhdpi yet compact in RAM
+
+    private final Context ctx;
+    private final RuleEngine ruleEngine;
+    private final PrefsStore prefs;
+    private final LruCache<String, Bitmap> iconLru;
+    private final ConcurrentHashMap<String, Boolean> missingIcons = new ConcurrentHashMap<>();
+
+    public AppRepository(Context ctx, PrefsStore prefs) {
+        this.ctx = ctx.getApplicationContext();
+        this.prefs = prefs;
+        this.ruleEngine = RuleEngine.fromJson(readAsset("default_rules.json"));
+        int maxKb = (int) (Runtime.getRuntime().maxMemory() / 1024L);
+        int cacheKb = Math.min(16 * 1024, Math.max(4 * 1024, maxKb / 10));
+        this.iconLru = new LruCache<String, Bitmap>(cacheKb) {
+            @Override
+            protected int sizeOf(String key, Bitmap value) {
+                return value.getByteCount() / 1024;
+            }
+        };
+    }
+
+    public RuleEngine getRuleEngine() { return ruleEngine; }
+
+    public List<AppItem> scanApps() {
+        PackageManager pm = ctx.getPackageManager();
+        Intent query = new Intent(Intent.ACTION_MAIN, null);
+        query.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> resolved = pm.queryIntentActivities(query, 0);
+        Map<String, UsageStats> usageMap = UsageHelper.queryRecentStats(ctx);
+        Map<String, String> customRules = prefs.getCustomRules();
+        Set<String> seen = new HashSet<>();
+        List<AppItem> out = new ArrayList<>();
+        String selfPkg = ctx.getPackageName();
+        long now = System.currentTimeMillis();
+        boolean runV211Fix = !prefs.isV211FixDone();
+
+        for (ResolveInfo ri : resolved) {
+            if (ri.activityInfo == null) continue;
+            String pkg = ri.activityInfo.packageName;
+            if (pkg == null || pkg.equals(selfPkg)) continue;
+            // Deduplicate by package (keeps primary launcher entry)
+            if (!seen.add(pkg)) continue;
+
+            CharSequence rawLabel = ri.loadLabel(pm);
+            String label = rawLabel == null ? pkg : rawLabel.toString();
+            AppItem item = new AppItem(pkg, ri.activityInfo.name, label);
+
+            PinyinHelper.Result py = PinyinHelper.convert(label);
+            item.pinyinFull = py.full;
+            item.pinyinInitials = py.initials;
+
+            item.manualLocked = prefs.isManual(pkg);
+            item.pinned = prefs.isPinned(pkg);
+            item.hidden = prefs.isHidden(pkg);
+            item.launchCount = prefs.getLaunchCount(pkg);
+            item.lastLaunchMs = prefs.getLastLaunchMs(pkg);
+
+            if (runV211Fix && !item.manualLocked) {
+                RuleEngine.ExceptionRule ex = ruleEngine.matchException(label, pkg);
+                if (ex != null && isV211FixTarget(ex.matchLower)) {
+                    prefs.clearAiCategory(pkg);
+                    for (String t : ex.tags) prefs.unDismissCategory(t);
+                }
+            }
+            item.setTags(prefs.resolveTags(label, pkg, ruleEngine, customRules));
+
+            UsageStats us = usageMap.get(pkg);
+            if (us != null) {
+                item.systemLastUsedMs = us.getLastTimeUsed();
+                item.systemForegroundMs = us.getTotalTimeInForeground();
+            }
+            try {
+                PackageInfo pi = pm.getPackageInfo(pkg, 0);
+                item.installTimeMs = pi.firstInstallTime;
+            } catch (Exception ignored) {}
+            item.smartScore = UsageHelper.computeSmartScore(item, now);
+
+            out.add(item);
+        }
+
+        if (runV211Fix) {
+            prefs.markV211FixDone();
+        }
+
+        Collator collator = Collator.getInstance(Locale.CHINA);
+        Collections.sort(out, (a, b) -> {
+            int c = collator.compare(a.label, b.label);
+            return c != 0 ? c : a.pkg.compareTo(b.pkg);
+        });
+        return out;
+    }
+
+    private static boolean isV211FixTarget(String matchLower) {
+        return "kromite".equals(matchLower)
+                || "cromite".equals(matchLower)
+                || "bromite".equals(matchLower)
+                || "lindo".equals(matchLower)
+                || "eta flat".equals(matchLower)
+                || "etaflat".equals(matchLower)
+                || "eta_flat".equals(matchLower)
+                || "抖音商城".equals(matchLower)
+                || "douyin.mall".equals(matchLower);
+    }
+
+    public void reResolveAllCategories(List<AppItem> apps) {
+        Map<String, String> customRules = prefs.getCustomRules();
+        for (AppItem item : apps) {
+            item.manualLocked = prefs.isManual(item.pkg);
+            item.pinned = prefs.isPinned(item.pkg);
+            item.hidden = prefs.isHidden(item.pkg);
+            item.setTags(prefs.resolveTags(item.label, item.pkg, ruleEngine, customRules));
+        }
+    }
+
+    public Bitmap getIconBitmap(String pkg) {
+        if (pkg == null) return null;
+        Bitmap cached = iconLru.get(pkg);
+        if (cached != null) return cached;
+        if (missingIcons.containsKey(pkg)) return null;
+        try {
+            Drawable d = ctx.getPackageManager().getApplicationIcon(pkg);
+            Bitmap bmp = drawableToBitmap(d, ICON_PX);
+            if (bmp != null) {
+                iconLru.put(pkg, bmp);
+                return bmp;
+            }
+        } catch (Throwable ignored) {
+            missingIcons.put(pkg, Boolean.TRUE);
+        }
+        return null;
+    }
+
+    public void evictIcon(String pkg) {
+        if (pkg != null) {
+            iconLru.remove(pkg);
+            missingIcons.remove(pkg);
+        }
+    }
+
+    public static Bitmap drawableToBitmap(Drawable d, int maxPx) {
+        if (d == null) return null;
+        int w = d.getIntrinsicWidth() > 0 ? Math.min(d.getIntrinsicWidth(), maxPx) : maxPx;
+        int h = d.getIntrinsicHeight() > 0 ? Math.min(d.getIntrinsicHeight(), maxPx) : maxPx;
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        d.setBounds(0, 0, w, h);
+        d.draw(canvas);
+        return bmp;
+    }
+
+    private String readAsset(String name) {
+        try (InputStream is = ctx.getAssets().open(name);
+             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) != -1) {
+                bos.write(buf, 0, n);
+            }
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+}

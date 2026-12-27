@@ -1,0 +1,230 @@
+package com.zhao.appdrawer;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Externalized, JSON-driven classification rule engine supporting:
+ * - Multi-tag exceptions (package/name exact or substring)
+ * - Word-boundary regex tokens ("re:\\btim\\b") to prevent false positives like "timer" -> "社交聊天"
+ * - User-defined custom rules overriding built-in rules
+ * Pure Java (org.json only) so it can be unit-tested directly on JVM.
+ */
+public class RuleEngine {
+    public static final String TAB_ALL = "全部";
+    public static final String TAB_COMMON = "常用";
+    public static final String TAB_RECENT = "最近";
+    public static final String TAB_HIDDEN = "已隐藏";
+    public static final String CAT_OTHER = "其他";
+
+    public static final class ExceptionRule {
+        public final String matchLower;
+        public final List<String> tags;
+        public ExceptionRule(String matchLower, List<String> tags) {
+            this.matchLower = matchLower;
+            this.tags = tags;
+        }
+    }
+
+    private static final class Token {
+        final String literalLower;
+        final Pattern regex; // non-null if rule starts with "re:"
+        Token(String raw) {
+            if (raw.startsWith("re:")) {
+                this.literalLower = null;
+                this.regex = Pattern.compile(raw.substring(3), Pattern.CASE_INSENSITIVE);
+            } else {
+                this.literalLower = raw.toLowerCase(Locale.ROOT);
+                this.regex = null;
+            }
+        }
+        boolean matches(String haystackLower) {
+            if (regex != null) {
+                return regex.matcher(haystackLower).find();
+            }
+            return haystackLower.contains(literalLower);
+        }
+    }
+
+    private final List<String> defaultCategories = new ArrayList<>();
+    private final List<ExceptionRule> exceptions = new ArrayList<>();
+    private final LinkedHashMap<String, List<Token>> rules = new LinkedHashMap<>();
+
+    public RuleEngine() {}
+
+    public static RuleEngine fromJson(String jsonText) {
+        RuleEngine engine = new RuleEngine();
+        engine.loadJson(jsonText);
+        return engine;
+    }
+
+    public void loadJson(String jsonText) {
+        defaultCategories.clear();
+        exceptions.clear();
+        rules.clear();
+        try {
+            JSONObject root = new JSONObject(jsonText);
+            JSONArray cats = root.optJSONArray("categories");
+            if (cats != null) {
+                for (int i = 0; i < cats.length(); i++) {
+                    String c = cats.optString(i, "").trim();
+                    if (!c.isEmpty() && !defaultCategories.contains(c)) {
+                        defaultCategories.add(c);
+                    }
+                }
+            }
+            JSONArray exc = root.optJSONArray("exceptions");
+            if (exc != null) {
+                for (int i = 0; i < exc.length(); i++) {
+                    JSONObject obj = exc.optJSONObject(i);
+                    if (obj == null) continue;
+                    String match = obj.optString("match", "").trim().toLowerCase(Locale.ROOT);
+                    JSONArray tagArr = obj.optJSONArray("tags");
+                    if (match.isEmpty() || tagArr == null) continue;
+                    List<String> tags = new ArrayList<>();
+                    for (int j = 0; j < tagArr.length(); j++) {
+                        String t = normalizeCategory(tagArr.optString(j, ""));
+                        if (t != null && !t.isEmpty() && !tags.contains(t)) {
+                            tags.add(t);
+                        }
+                    }
+                    if (!tags.isEmpty()) {
+                        exceptions.add(new ExceptionRule(match, tags));
+                    }
+                }
+            }
+            JSONObject ruleObj = root.optJSONObject("rules");
+            if (ruleObj != null) {
+                List<String> order = new ArrayList<>();
+                JSONArray orderArr = root.optJSONArray("rule_order");
+                if (orderArr != null) {
+                    for (int i = 0; i < orderArr.length(); i++) {
+                        String k = orderArr.optString(i, "");
+                        if (!k.isEmpty() && !order.contains(k)) order.add(k);
+                    }
+                }
+                JSONArray keys = ruleObj.names();
+                if (keys != null) {
+                    for (int i = 0; i < keys.length(); i++) {
+                        String k = keys.optString(i, "");
+                        if (!k.isEmpty() && !order.contains(k)) order.add(k);
+                    }
+                }
+                for (String cat : order) {
+                    JSONArray arr = ruleObj.optJSONArray(cat);
+                    if (arr == null) continue;
+                    List<Token> tokens = new ArrayList<>();
+                    for (int j = 0; j < arr.length(); j++) {
+                        String raw = arr.optString(j, "").trim();
+                        if (!raw.isEmpty()) {
+                            tokens.add(new Token(raw));
+                        }
+                    }
+                    rules.put(cat, tokens);
+                }
+            }
+        } catch (Exception ignored) {
+            if (defaultCategories.isEmpty()) {
+                Collections.addAll(defaultCategories,
+                        "社交聊天", "购物支付", "金融银行", "出行地图", "视频音乐",
+                        "摄影修图", "办公学习", "AI助手", "游戏", "生活服务",
+                        "工具", "系统", "Google系列", "其他");
+            }
+        }
+    }
+
+    public List<String> getDefaultCategories() {
+        return new ArrayList<>(defaultCategories);
+    }
+
+    public ExceptionRule matchException(String label, String pkg) {
+        String safeLabel = label == null ? "" : label;
+        String safePkg = pkg == null ? "" : pkg;
+        String combined = safeLabel.toLowerCase(Locale.ROOT) + " " + safePkg.toLowerCase(Locale.ROOT);
+        ExceptionRule best = null;
+        for (ExceptionRule ex : exceptions) {
+            if (combined.contains(ex.matchLower)) {
+                if (best == null || ex.matchLower.length() > best.matchLower.length()) {
+                    best = ex;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Classifies an app into one or more categories using exceptions -> rules -> "其他".
+     */
+    public List<String> categorizeTags(String label, String pkg, Map<String, String> customRules) {
+        String safeLabel = label == null ? "" : label;
+        String safePkg = pkg == null ? "" : pkg;
+        String labelLower = safeLabel.toLowerCase(Locale.ROOT);
+        String pkgLower = safePkg.toLowerCase(Locale.ROOT);
+        String combined = labelLower + " " + pkgLower;
+
+        // 1. User-defined custom keyword -> category rules take highest priority
+        if (customRules != null && !customRules.isEmpty()) {
+            Set<String> matched = new LinkedHashSet<>();
+            for (Map.Entry<String, String> e : customRules.entrySet()) {
+                String kw = e.getKey() == null ? "" : e.getKey().trim().toLowerCase(Locale.ROOT);
+                String cat = normalizeCategory(e.getValue());
+                if (!kw.isEmpty() && isValidCategory(cat) && combined.contains(kw)) {
+                    matched.add(cat);
+                }
+            }
+            if (!matched.isEmpty()) {
+                return new ArrayList<>(matched);
+            }
+        }
+
+        // 2. Exceptions sorted by specificity (match longest first inside same pass)
+        ExceptionRule best = matchException(safeLabel, safePkg);
+        if (best != null) {
+            return new ArrayList<>(best.tags);
+        }
+
+        // 3. Ordered category rules with regex word-boundary support
+        for (Map.Entry<String, List<Token>> entry : rules.entrySet()) {
+            for (Token token : entry.getValue()) {
+                if (token.matches(combined)) {
+                    return Collections.singletonList(entry.getKey());
+                }
+            }
+        }
+
+        return Collections.singletonList(CAT_OTHER);
+    }
+
+    public String categorizePrimary(String label, String pkg) {
+        return categorizeTags(label, pkg, null).get(0);
+    }
+
+    public static String normalizeCategory(String raw) {
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if ("工具系统".equals(trimmed)) return "工具";
+        if ("null".equalsIgnoreCase(trimmed)) return null;
+        return trimmed;
+    }
+
+    public static boolean isValidCategory(String cat) {
+        if (cat == null) return false;
+        String t = cat.trim();
+        if (t.isEmpty() || t.length() > 12) return false;
+        if ("null".equalsIgnoreCase(t)) return false;
+        if (TAB_ALL.equals(t) || TAB_COMMON.equals(t) || TAB_RECENT.equals(t) || TAB_HIDDEN.equals(t)) {
+            return false;
+        }
+        return !t.contains("\n") && !t.contains("\r") && !t.contains("{") && !t.contains("}") && !t.contains(",");
+    }
+}

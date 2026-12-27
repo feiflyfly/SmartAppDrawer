@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">智能分类</string>
+    <string name="tile_label">智能抽屉</string>
+    <string name="widget_label">智能分类文件夹</string>
+    <string name="widget_desc">在桌面直接查看并启动指定分类下的应用</string>
+    <string name="shortcut_common_short">常用应用</string>
+    <string name="shortcut_common_long">打开常用应用</string>
+    <string name="shortcut_search_short">搜索应用</string>
+    <string name="shortcut_search_long">拼音或关键词搜索应用</string>
+    <string name="shortcut_ai_short">AI 分类</string>
+    <string name="shortcut_ai_long">启动 AI 增量智能分类</string>
+
+    <!-- 开源仓库与自愿赞助配置（留空则自动隐藏对应入口；放入 res/drawable/qr_wechat.png 或 qr_alipay.png 会自动显示赞赏码） -->
+    <string name="github_repo_url"></string>
+    <string name="sponsor_github_url"></string>
+    <string name="sponsor_afdian_url"></string>
+    <string name="sponsor_coffee_url"></string>
+    <string name="sponsor_note">本项目完全免费、开源、无广告。如果它帮你省了找应用的时间，欢迎自愿支持开发，或去 GitHub 点个 Star！</string>
+</resources>

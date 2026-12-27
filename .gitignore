@@ -1,0 +1,9 @@
+build/
+dist/
+keystore/*.jks
+keystore/*.keystore
+keystore.properties
+local.properties
+*.class
+*.idsig
+.DS_Store

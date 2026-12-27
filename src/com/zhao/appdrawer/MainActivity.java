@@ -1,0 +1,1401 @@
+package com.zhao.appdrawer;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.LauncherApps;
+import android.content.pm.ShortcutInfo;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Process;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.ForegroundColorSpan;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.BaseAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * 智能分类抽屉 v2.1.1 MainActivity
+ * Pure Android SDK, zero third-party deps, Google-inspired Material glassmorphism,
+ * vector chrome, uniform single-line cards, pinyin search, fine-grained multi-tag AI.
+ */
+public class MainActivity extends Activity implements DialogsController.Host {
+    private static final int REQ_EXPORT_JSON = 2001;
+    private static final int REQ_IMPORT_JSON = 2002;
+    private static final int AI_BATCH_SIZE = 30;
+    private static final int AI_CONCURRENCY = 3;
+    private static final int AI_MODE_ONLY_OTHER = 0;
+    private static final int AI_MODE_NO_AI = 1;
+    private static final int AI_MODE_ALL = 2;
+    private static final int AI_MODE_CURRENT_TAB = 3;
+
+    private static final String[] SORT_LABELS = {"名称", "常用", "最近", "新装"};
+
+    private ThemeUtils theme;
+    private PrefsStore prefs;
+    private AppRepository repo;
+    private AiClient aiClient;
+    private DialogsController dialogs;
+    private ExecutorService iconExecutor;
+
+    private final List<AppItem> allApps = new ArrayList<>();
+    private final List<AppItem> shown = new ArrayList<>();
+    private final Set<String> selectedPkgs = new HashSet<>();
+
+    private String currentTab = RuleEngine.TAB_ALL;
+    private String queryLower = "";
+    private boolean multiSelectMode;
+    private boolean initialLoadDone;
+
+    // UI references for in-place styling without destroying scroll/focus state
+    private LinearLayout root;
+    private TextView titleView;
+    private LinearLayout aiBtn;
+    private ImageButton moreBtn;
+    private ImageButton gearBtn;
+    private TextView statusView;
+    private TextView sortChip;
+    private LinearLayout searchWrap;
+    private ImageView searchIcon;
+    private EditText searchBox;
+    private ImageButton clearBtn;
+    private LinearLayout multiBar;
+    private TextView multiCountView;
+    private GridView grid;
+    private LinearLayout chipRow;
+    private AppAdapter adapter;
+    private int lastGridWidthPx;
+
+    private final BroadcastReceiver pkgReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null || intent.getData() == null) return;
+            String pkg = intent.getData().getSchemeSpecificPart();
+            if (pkg != null) repo.evictIcon(pkg);
+            loadAppsAsync();
+            CategoryWidgetProvider.refreshAll(MainActivity.this);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        prefs = new PrefsStore(this);
+        theme = new ThemeUtils(this);
+        repo = new AppRepository(this, prefs);
+        aiClient = new AiClient();
+        dialogs = new DialogsController(this, this);
+        iconExecutor = Executors.newFixedThreadPool(2);
+
+        buildUi();
+        applyThemeAndStylesInPlace();
+        registerPkgReceiver();
+
+        if (prefs.isEdgeEnabled() && Settings.canDrawOverlays(this)) {
+            toggleEdgeService(true);
+        }
+
+        handleLaunchIntent(getIntent());
+        loadAppsAsync();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleLaunchIntent(intent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (initialLoadDone) {
+            // Silently refresh apps/usage stats so newly installed apps & UsageStats updates appear
+            loadAppsAsync();
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        theme = new ThemeUtils(this);
+        applyThemeAndStylesInPlace();
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(pkgReceiver); } catch (Throwable ignored) {}
+        if (iconExecutor != null) iconExecutor.shutdownNow();
+        aiClient.cancelAsync();
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (requestCode == REQ_EXPORT_JSON) {
+            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                if (os != null) {
+                    os.write(prefs.exportBackupJson().getBytes(StandardCharsets.UTF_8));
+                    toast("配置已导出（不含 API Key）");
+                }
+            } catch (Exception e) {
+                toast("导出失败：" + e.getMessage());
+            }
+        } else if (requestCode == REQ_IMPORT_JSON) {
+            try (InputStream is = getContentResolver().openInputStream(uri);
+                 ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                if (is != null) {
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = is.read(buf)) != -1) bos.write(buf, 0, n);
+                    String json = new String(bos.toByteArray(), StandardCharsets.UTF_8);
+                    if (prefs.importBackupJson(json)) {
+                        repo.reResolveAllCategories(allApps);
+                        onAppearanceChanged();
+                        CategoryWidgetProvider.refreshAll(this);
+                        toast("配置已恢复");
+                    } else {
+                        toast("JSON 格式无效");
+                    }
+                }
+            } catch (Exception e) {
+                toast("导入失败：" + e.getMessage());
+            }
+        }
+    }
+
+    private void registerPkgReceiver() {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_PACKAGE_ADDED);
+        filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
+        filter.addDataScheme("package");
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(pkgReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(pkgReceiver, filter);
+        }
+    }
+
+    private void handleLaunchIntent(Intent intent) {
+        if (intent == null) return;
+        String tab = intent.getStringExtra("tab");
+        if (tab != null && !tab.trim().isEmpty()) {
+            currentTab = tab.trim();
+            if (initialLoadDone) {
+                buildChips();
+                refreshList();
+            }
+        }
+        boolean focusSearch = intent.getBooleanExtra("focus_search", false)
+                || "true".equals(intent.getStringExtra("focus_search"));
+        if (focusSearch && searchBox != null) {
+            searchBox.postDelayed(() -> {
+                searchBox.requestFocus();
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(searchBox, InputMethodManager.SHOW_IMPLICIT);
+            }, 180);
+        }
+        if ("ai_classify".equals(intent.getStringExtra("action"))) {
+            if (initialLoadDone) startAiClassify(prefs.isAiIncremental());
+            else {
+                // Defer until scan finishes via extra
+                intent.putExtra("action", "ai_classify_pending");
+            }
+        }
+    }
+
+    // ---- UI Build ----
+    private void buildUi() {
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        final int baseH = dp(14);
+        final int baseV = dp(8);
+        root.setPadding(baseH, baseV, baseH, baseV);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                int bottom = Math.max(bars.bottom, ime.bottom);
+                v.setPadding(baseH + bars.left, baseV + bars.top, baseH + bars.right, baseV + bottom);
+            } else {
+                v.setPadding(baseH, baseV + insets.getSystemWindowInsetTop(),
+                        baseH, baseV + insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
+
+        // Header
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(2), dp(4), dp(2), dp(4));
+
+        titleView = new TextView(this);
+        titleView.setText("智能分类");
+        titleView.setTextSize(22);
+        titleView.setLetterSpacing(-0.02f);
+        titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        aiBtn = new LinearLayout(this);
+        aiBtn.setOrientation(LinearLayout.HORIZONTAL);
+        aiBtn.setGravity(Gravity.CENTER);
+        aiBtn.setPadding(dp(13), dp(8), dp(14), dp(8));
+        aiBtn.setElevation(dp(2));
+        aiBtn.setClickable(true);
+        aiBtn.setFocusable(true);
+        aiBtn.setContentDescription("使用 AI 智能分类");
+        ImageView sparkleIv = new ImageView(this);
+        sparkleIv.setImageResource(R.drawable.ic_sparkle);
+        sparkleIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(dp(14), dp(14));
+        spLp.rightMargin = dp(5);
+        aiBtn.addView(sparkleIv, spLp);
+        TextView aiTv = new TextView(this);
+        aiTv.setText("AI 分类");
+        aiTv.setTextSize(12.5f);
+        aiTv.setTextColor(Color.WHITE);
+        aiTv.setLetterSpacing(0.01f);
+        aiTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        aiBtn.addView(aiTv);
+        aiBtn.setOnClickListener(v -> showAiModePicker());
+        LinearLayout.LayoutParams aiLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        aiLp.rightMargin = dp(7);
+        header.addView(aiBtn, aiLp);
+
+        moreBtn = new ImageButton(this);
+        moreBtn.setImageResource(R.drawable.ic_more);
+        moreBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        moreBtn.setPadding(dp(9), dp(9), dp(9), dp(9));
+        moreBtn.setContentDescription("更多工具");
+        moreBtn.setOnClickListener(v -> dialogs.showMoreMenu());
+        LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        moreLp.rightMargin = dp(6);
+        header.addView(moreBtn, moreLp);
+
+        gearBtn = new ImageButton(this);
+        gearBtn.setImageResource(R.drawable.ic_settings);
+        gearBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        gearBtn.setPadding(dp(9), dp(9), dp(9), dp(9));
+        gearBtn.setContentDescription("设置");
+        gearBtn.setOnClickListener(v -> dialogs.showSettings());
+        header.addView(gearBtn, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        root.addView(header);
+
+        // Status + Sort Chip Row
+        LinearLayout statusRow = new LinearLayout(this);
+        statusRow.setOrientation(LinearLayout.HORIZONTAL);
+        statusRow.setGravity(Gravity.CENTER_VERTICAL);
+        statusRow.setPadding(dp(2), dp(2), dp(2), dp(7));
+
+        statusView = new TextView(this);
+        statusView.setText("正在扫描应用…");
+        statusView.setTextSize(12);
+        statusView.setSingleLine(true);
+        statusView.setEllipsize(TextUtils.TruncateAt.END);
+        statusView.setPadding(0, 0, dp(8), 0);
+        statusRow.addView(statusView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        sortChip = new TextView(this);
+        sortChip.setTextSize(11.5f);
+        sortChip.setLetterSpacing(0.01f);
+        sortChip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        sortChip.setPadding(dp(11), dp(5), dp(11), dp(5));
+        sortChip.setContentDescription("切换排序方式");
+        sortChip.setOnClickListener(v -> {
+            int next = (prefs.getSortMode() + 1) % SORT_LABELS.length;
+            prefs.setSortMode(next);
+            updateSortChip();
+            refreshList();
+        });
+        statusRow.addView(sortChip);
+        root.addView(statusRow);
+
+        // Pixel-inspired Frosted Pill Search Bar with vector search & clear icons
+        searchWrap = new LinearLayout(this);
+        searchWrap.setOrientation(LinearLayout.HORIZONTAL);
+        searchWrap.setGravity(Gravity.CENTER_VERTICAL);
+        searchWrap.setPadding(dp(14), dp(2), dp(6), dp(2));
+
+        searchIcon = new ImageView(this);
+        searchIcon.setImageResource(R.drawable.ic_search);
+        searchIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams sIconLp = new LinearLayout.LayoutParams(dp(17), dp(17));
+        sIconLp.rightMargin = dp(8);
+        searchWrap.addView(searchIcon, sIconLp);
+
+        searchBox = new EditText(this);
+        searchBox.setHint("搜索名称 / 拼音 / 首字母 / 包名");
+        searchBox.setSingleLine(true);
+        searchBox.setTextSize(13.5f);
+        searchBox.setBackground(null);
+        searchBox.setImeOptions(EditorInfo.IME_ACTION_GO);
+        searchBox.setPadding(0, dp(10), 0, dp(10));
+        searchBox.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String raw = s == null ? "" : s.toString();
+                queryLower = raw.trim().toLowerCase(Locale.ROOT);
+                clearBtn.setVisibility(raw.isEmpty() ? View.GONE : View.VISIBLE);
+                refreshList();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        searchBox.setOnEditorActionListener((v, actionId, event) -> {
+            boolean enter = (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == KeyEvent.ACTION_DOWN);
+            if ((actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_SEARCH || enter)
+                    && !shown.isEmpty()) {
+                launchApp(shown.get(0));
+                return true;
+            }
+            return false;
+        });
+        searchWrap.addView(searchBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        clearBtn = new ImageButton(this);
+        clearBtn.setImageResource(R.drawable.ic_close);
+        clearBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        clearBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        clearBtn.setVisibility(View.GONE);
+        clearBtn.setContentDescription("清空搜索");
+        clearBtn.setOnClickListener(v -> searchBox.setText(""));
+        searchWrap.addView(clearBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
+
+        root.addView(searchWrap, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Multi-select bar (shown when batch editing)
+        multiBar = new LinearLayout(this);
+        multiBar.setOrientation(LinearLayout.HORIZONTAL);
+        multiBar.setGravity(Gravity.CENTER_VERTICAL);
+        multiBar.setPadding(dp(8), dp(6), dp(8), dp(6));
+        multiBar.setVisibility(View.GONE);
+
+        multiCountView = new TextView(this);
+        multiCountView.setTextSize(13);
+        multiBar.addView(multiCountView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        multiBar.addView(miniActionBtn("设为分类", v -> {
+            List<AppItem> list = selectedItems();
+            if (list.isEmpty()) { toast("请先选择应用"); return; }
+            dialogs.showTagEditor(list, this::exitMultiSelect);
+        }));
+        multiBar.addView(miniActionBtn("重置自动", v -> {
+            List<AppItem> list = selectedItems();
+            for (AppItem a : list) prefs.clearManualLock(a.pkg);
+            repo.reResolveAllCategories(allApps);
+            exitMultiSelect();
+            onDataChanged(true);
+            toast("已重置 " + list.size() + " 个应用");
+        }));
+        multiBar.addView(miniActionBtn("隐藏/显示", v -> {
+            List<AppItem> list = selectedItems();
+            boolean hide = !RuleEngine.TAB_HIDDEN.equals(currentTab);
+            for (AppItem a : list) prefs.setHidden(a.pkg, hide);
+            repo.reResolveAllCategories(allApps);
+            exitMultiSelect();
+            onDataChanged(true);
+            toast((hide ? "已隐藏 " : "已恢复显示 ") + list.size() + " 个应用");
+        }));
+        multiBar.addView(miniActionBtn("退出", v -> exitMultiSelect()));
+
+        LinearLayout.LayoutParams mbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mbLp.topMargin = dp(6);
+        root.addView(multiBar, mbLp);
+
+        // Main Body: Grid (left) + Ergonomic vertical category rail (right)
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        bodyLp.topMargin = dp(8);
+        root.addView(body, bodyLp);
+
+        grid = new GridView(this);
+        grid.setHorizontalSpacing(dp(7));
+        grid.setVerticalSpacing(dp(8));
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setClipToPadding(false);
+        grid.setPadding(dp(1), dp(3), dp(1), dp(14));
+        grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int w = r - l;
+            if (w > 0 && w != lastGridWidthPx) {
+                lastGridWidthPx = w;
+                updateGridColumns(w);
+            }
+        });
+        adapter = new AppAdapter();
+        grid.setAdapter(adapter);
+        grid.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= shown.size()) return;
+            AppItem item = shown.get(position);
+            if (multiSelectMode) {
+                if (!selectedPkgs.add(item.pkg)) selectedPkgs.remove(item.pkg);
+                multiCountView.setText("已选 " + selectedPkgs.size() + " 个");
+                adapter.notifyDataSetChanged();
+            } else {
+                launchApp(item);
+            }
+        });
+        grid.setOnItemLongClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= shown.size()) return true;
+            AppItem item = shown.get(position);
+            if (multiSelectMode) {
+                if (!selectedPkgs.add(item.pkg)) selectedPkgs.remove(item.pkg);
+                multiCountView.setText("已选 " + selectedPkgs.size() + " 个");
+                adapter.notifyDataSetChanged();
+            } else {
+                showAppMenu(item);
+            }
+            return true;
+        });
+        body.addView(grid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+        ScrollView railScroll = new ScrollView(this);
+        railScroll.setVerticalScrollBarEnabled(false);
+        railScroll.setClipToPadding(false);
+        chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.VERTICAL);
+        chipRow.setPadding(dp(6), dp(2), 0, dp(12));
+        railScroll.addView(chipRow);
+        body.addView(railScroll, new LinearLayout.LayoutParams(dp(78), ViewGroup.LayoutParams.MATCH_PARENT));
+
+        setContentView(root);
+    }
+
+    private TextView miniActionBtn(String text, View.OnClickListener listener) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(12);
+        tv.setTextColor(theme.colorAccent);
+        tv.setPadding(dp(8), dp(4), dp(8), dp(4));
+        tv.setBackground(theme.borderlessRipple(12, this));
+        tv.setOnClickListener(listener);
+        return tv;
+    }
+
+    private void applyThemeAndStylesInPlace() {
+        boolean glass = prefs.isGlassOn();
+        int frost = prefs.getFrost();
+        theme.applyWindowStyle(this, root, glass, prefs.isWallpaperBg(), prefs.getBlurRadius());
+        titleView.setTextColor(theme.colorText);
+        aiBtn.setBackground(theme.accentGradientPillDrawable(this, 999f, glass));
+        moreBtn.setColorFilter(theme.colorText);
+        moreBtn.setBackground(theme.glassCircleDrawable(this, glass, frost));
+        gearBtn.setColorFilter(theme.colorText);
+        gearBtn.setBackground(theme.glassCircleDrawable(this, glass, frost));
+        statusView.setTextColor(theme.colorSub);
+        sortChip.setTextColor(theme.colorText);
+        sortChip.setBackground(theme.cardDrawable(this, glass, frost, 999f, true));
+        searchWrap.setBackground(theme.cardDrawable(this, glass, frost, 24f, false));
+        searchIcon.setColorFilter(theme.colorSub);
+        searchBox.setTextColor(theme.colorText);
+        searchBox.setHintTextColor(theme.colorSub);
+        clearBtn.setColorFilter(theme.colorSub);
+        clearBtn.setBackground(theme.borderlessRipple(17, this));
+        multiBar.setBackground(theme.cardDrawable(this, glass, frost, 16f, false));
+        multiCountView.setTextColor(theme.colorText);
+
+        updateSortChip();
+        if (lastGridWidthPx > 0) updateGridColumns(lastGridWidthPx);
+        buildChips();
+        refreshList();
+    }
+
+    private void updateSortChip() {
+        int m = prefs.getSortMode();
+        sortChip.setText("排序：" + SORT_LABELS[m] + " ▾");
+    }
+
+    private void updateGridColumns(int gridWidthPx) {
+        int prefCols = prefs.getGridCols();
+        if (prefCols >= 3 && prefCols <= 6) {
+            grid.setNumColumns(prefCols);
+            return;
+        }
+        float density = getResources().getDisplayMetrics().density;
+        float widthDp = gridWidthPx / density;
+        float cellDp = prefs.isHideNames() ? 70f : 82f;
+        int cols = (int) (widthDp / cellDp);
+        grid.setNumColumns(Math.max(3, Math.min(8, cols)));
+    }
+
+    // ---- Data Loading & Filtering ----
+    private void loadAppsAsync() {
+        new Thread(() -> {
+            List<AppItem> scanned = repo.scanApps();
+            runOnUiThread(() -> {
+                if (!isAlive()) return;
+                allApps.clear();
+                allApps.addAll(scanned);
+                initialLoadDone = true;
+                buildChips();
+                refreshList();
+                Intent cur = getIntent();
+                if (cur != null && "ai_classify_pending".equals(cur.getStringExtra("action"))) {
+                    cur.removeExtra("action");
+                    startAiClassify(prefs.isAiIncremental());
+                }
+            });
+        }, "scan-apps").start();
+    }
+
+    private void buildChips() {
+        chipRow.removeAllViews();
+        List<String> cats = prefs.getCategoryOrder(repo.getRuleEngine(), allApps);
+        boolean hideEmpty = prefs.isHideEmptyCats();
+
+        int hiddenCount = 0;
+        for (AppItem a : allApps) if (a.hidden) hiddenCount++;
+
+        List<String> tabs = new ArrayList<>();
+        tabs.add(RuleEngine.TAB_COMMON);
+        tabs.add(RuleEngine.TAB_RECENT);
+        tabs.add(RuleEngine.TAB_ALL);
+        for (String c : cats) {
+            if (!hideEmpty || countForTab(c) > 0 || c.equals(currentTab)) {
+                tabs.add(c);
+            }
+        }
+        if (hiddenCount > 0 || RuleEngine.TAB_HIDDEN.equals(currentTab)) {
+            tabs.add(RuleEngine.TAB_HIDDEN);
+        }
+
+        if (!tabs.contains(currentTab)) currentTab = RuleEngine.TAB_ALL;
+
+        for (String tab : tabs) {
+            int count = countForTab(tab);
+            boolean active = tab.equals(currentTab);
+            TextView chip = new TextView(this);
+            String full = tab + "\n" + count;
+            SpannableString ss = new SpannableString(full);
+            int numStart = tab.length() + 1;
+            ss.setSpan(new AbsoluteSizeSpan(10, true), numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new ForegroundColorSpan(active ? Color.argb(215, 255, 255, 255) : theme.colorSub),
+                    numStart, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            chip.setText(ss);
+            chip.setTextSize(12);
+            chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            chip.setLineSpacing(dp(1), 1.05f);
+            chip.setGravity(Gravity.CENTER);
+            chip.setMaxLines(3);
+            chip.setEllipsize(TextUtils.TruncateAt.END);
+            chip.setPadding(dp(4), dp(8), dp(4), dp(8));
+            chip.setTextColor(active ? Color.WHITE : theme.colorText);
+            chip.setContentDescription(tab + "，" + count + "个应用");
+            if (active) {
+                chip.setElevation(dp(2));
+                chip.setBackground(theme.accentGradientPillDrawable(this, 16f, prefs.isGlassOn()));
+            } else {
+                chip.setElevation(0);
+                chip.setBackground(theme.cardDrawable(this, prefs.isGlassOn(), prefs.getFrost(), 16f, true));
+            }
+            chip.setOnClickListener(v -> {
+                currentTab = tab;
+                buildChips();
+                refreshList();
+            });
+            if (!isVirtualTab(tab)) {
+                chip.setOnLongClickListener(v -> {
+                    dialogs.showSingleCategoryActionsByName(tab);
+                    return true;
+                });
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(7);
+            chipRow.addView(chip, lp);
+        }
+    }
+
+    static boolean isVirtualTab(String tab) {
+        return RuleEngine.TAB_ALL.equals(tab)
+                || RuleEngine.TAB_COMMON.equals(tab)
+                || RuleEngine.TAB_RECENT.equals(tab)
+                || RuleEngine.TAB_HIDDEN.equals(tab);
+    }
+
+    private int countForTab(String tab) {
+        int c = 0;
+        for (AppItem a : allApps) {
+            if (matchesTab(a, tab)) c++;
+        }
+        return c;
+    }
+
+    private boolean matchesTab(AppItem a, String tab) {
+        if (RuleEngine.TAB_HIDDEN.equals(tab)) return a.hidden;
+        if (a.hidden) return false;
+        if (RuleEngine.TAB_ALL.equals(tab)) return true;
+        if (RuleEngine.TAB_COMMON.equals(tab)) {
+            return a.pinned || a.launchCount > 0 || a.smartScore > 0.05;
+        }
+        if (RuleEngine.TAB_RECENT.equals(tab)) {
+            return Math.max(a.lastLaunchMs, a.systemLastUsedMs) > 0;
+        }
+        return a.hasCategory(tab);
+    }
+
+    private void refreshList() {
+        shown.clear();
+        for (AppItem a : allApps) {
+            if (!matchesTab(a, currentTab)) continue;
+            if (!queryLower.isEmpty() && !PinyinHelper.matches(a, queryLower)) continue;
+            shown.add(a);
+        }
+
+        final Collator zhCollator = Collator.getInstance(Locale.CHINA);
+        final int sortMode = prefs.getSortMode();
+        Collections.sort(shown, (a, b) -> {
+            // Pinned apps always float to the top inside visible tabs
+            if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+
+            if (RuleEngine.TAB_COMMON.equals(currentTab) || sortMode == PrefsStore.SORT_SMART) {
+                int sc = Double.compare(b.smartScore, a.smartScore);
+                if (sc != 0) return sc;
+            } else if (RuleEngine.TAB_RECENT.equals(currentTab) || sortMode == PrefsStore.SORT_RECENT) {
+                long la = Math.max(a.lastLaunchMs, a.systemLastUsedMs);
+                long lb = Math.max(b.lastLaunchMs, b.systemLastUsedMs);
+                int rc = Long.compare(lb, la);
+                if (rc != 0) return rc;
+            } else if (sortMode == PrefsStore.SORT_INSTALL) {
+                int ic = Long.compare(b.installTimeMs, a.installTimeMs);
+                if (ic != 0) return ic;
+            }
+            int nameCmp = zhCollator.compare(a.label, b.label);
+            return nameCmp != 0 ? nameCmp : a.pkg.compareTo(b.pkg);
+        });
+
+        if (!initialLoadDone) {
+            statusView.setText("正在扫描应用…");
+        } else if (RuleEngine.TAB_COMMON.equals(currentTab) && shown.isEmpty() && queryLower.isEmpty()) {
+            statusView.setText("常用还是空的，点开几次应用或授权使用统计即可");
+        } else {
+            String suffix = queryLower.isEmpty() ? " · 长按管理" : " · 回车直启";
+            statusView.setText(currentTab + " · " + shown.size() + " 个" + suffix);
+        }
+        adapter.notifyDataSetChanged();
+    }
+
+    private void launchApp(AppItem item) {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(item.pkg);
+        if (launch == null) {
+            toast("无法打开 " + item.label);
+            return;
+        }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(launch);
+            // Only record launch AFTER startActivity succeeds!
+            prefs.recordLaunch(item.pkg);
+            item.launchCount = prefs.getLaunchCount(item.pkg);
+            item.lastLaunchMs = prefs.getLastLaunchMs(item.pkg);
+            item.smartScore = UsageHelper.computeSmartScore(item, System.currentTimeMillis());
+            CategoryWidgetProvider.refreshAll(this);
+        } catch (Exception e) {
+            toast("打开失败：" + item.label);
+        }
+    }
+
+    // ---- Long-press App Context Menu (incl. App Shortcuts, Multi-tag, Reset, Pin, Hide, Uninstall) ----
+    private void showAppMenu(AppItem app) {
+        List<String> labels = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+
+        labels.add("打开");
+        actions.add(() -> launchApp(app));
+
+        // Android 7.1+ App Shortcuts when launcher host permission is available
+        List<ShortcutInfo> shortcuts = queryAppShortcuts(app.pkg);
+        if (!shortcuts.isEmpty()) {
+            labels.add("应用快捷方式（" + shortcuts.size() + "）");
+            actions.add(() -> showShortcutsDialog(app, shortcuts));
+        }
+
+        if (!isVirtualTab(currentTab) && !RuleEngine.CAT_OTHER.equals(currentTab) && app.hasCategory(currentTab)) {
+            final String tabToDrop = currentTab;
+            labels.add(app.tags.size() > 1
+                    ? "从「" + tabToDrop + "」移除（保留其余分类）"
+                    : "从「" + tabToDrop + "」移至「其他」");
+            actions.add(() -> {
+                prefs.removeTagFromApp(app, tabToDrop);
+                repo.reResolveAllCategories(allApps);
+                onDataChanged(true);
+                toast("已从「" + tabToDrop + "」移出：" + app.label);
+            });
+        }
+
+        labels.add("编辑标签（当前：" + app.formattedTags() + "）");
+        actions.add(() -> dialogs.showTagEditor(Collections.singletonList(app), null));
+
+        if (app.manualLocked) {
+            labels.add("重置为自动 / AI 分类");
+            actions.add(() -> {
+                prefs.clearManualLock(app.pkg);
+                repo.reResolveAllCategories(allApps);
+                onDataChanged(true);
+                toast("已恢复自动分类：" + app.label);
+            });
+        }
+
+        labels.add(app.pinned ? "取消置顶" : "置顶此应用");
+        actions.add(() -> {
+            prefs.setPinned(app.pkg, !app.pinned);
+            app.pinned = !app.pinned;
+            onDataChanged(true);
+            toast(app.pinned ? "已置顶" : "已取消置顶");
+        });
+
+        labels.add(app.hidden ? "恢复显示" : "隐藏此应用");
+        actions.add(() -> {
+            prefs.setHidden(app.pkg, !app.hidden);
+            app.hidden = !app.hidden;
+            onDataChanged(true);
+            toast(app.hidden ? "已移入「已隐藏」" : "已恢复显示");
+        });
+
+        labels.add("多选批量管理");
+        actions.add(() -> enterMultiSelect(app));
+
+        labels.add("应用信息");
+        actions.add(() -> {
+            Intent info = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + app.pkg));
+            info.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(info); } catch (Throwable ignored) {}
+        });
+
+        labels.add("卸载应用");
+        actions.add(() -> {
+            Intent del = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + app.pkg));
+            try { startActivity(del); } catch (Throwable e) { toast("无法发起卸载"); }
+        });
+
+        new AlertDialog.Builder(this, theme.dialogThemeRes())
+                .setTitle(app.label)
+                .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
+                .show();
+    }
+
+    private List<ShortcutInfo> queryAppShortcuts(String pkg) {
+        try {
+            LauncherApps la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
+            if (la == null || !la.hasShortcutHostPermission()) return Collections.emptyList();
+            LauncherApps.ShortcutQuery q = new LauncherApps.ShortcutQuery();
+            q.setPackage(pkg);
+            q.setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC
+                    | LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
+                    | LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED);
+            List<ShortcutInfo> list = la.getShortcuts(q, Process.myUserHandle());
+            return list != null ? list : Collections.emptyList();
+        } catch (Throwable ignored) {
+            return Collections.emptyList();
+        }
+    }
+
+    private void showShortcutsDialog(AppItem app, List<ShortcutInfo> shortcuts) {
+        String[] names = new String[shortcuts.size()];
+        for (int i = 0; i < shortcuts.size(); i++) {
+            CharSequence l = shortcuts.get(i).getShortLabel();
+            names[i] = l != null ? l.toString() : shortcuts.get(i).getId();
+        }
+        new AlertDialog.Builder(this, theme.dialogThemeRes())
+                .setTitle(app.label + " · 快捷方式")
+                .setItems(names, (d, which) -> {
+                    try {
+                        LauncherApps la = (LauncherApps) getSystemService(Context.LAUNCHER_APPS_SERVICE);
+                        if (la != null) {
+                            la.startShortcut(shortcuts.get(which), null, null);
+                            prefs.recordLaunch(app.pkg);
+                        }
+                    } catch (Throwable e) {
+                        toast("无法启动快捷方式");
+                    }
+                })
+                .show();
+    }
+
+    // ---- AI Mode Picker & Concurrent Streaming Classification ----
+    private void showAiModePicker() {
+        String base = prefs.getAiBase();
+        String model = prefs.getAiModel();
+        if (base.isEmpty() || model.isEmpty()) {
+            toast("先在设置里填好接口地址和模型");
+            dialogs.showSettings();
+            return;
+        }
+        if (allApps.isEmpty()) {
+            toast("应用还没扫描完，稍等一下");
+            return;
+        }
+        int onlyOther = countAiCandidates(AI_MODE_ONLY_OTHER, null);
+        int noAi = countAiCandidates(AI_MODE_NO_AI, null);
+        int all = countAiCandidates(AI_MODE_ALL, null);
+        String provName = AiClient.PROVIDER_NAMES[prefs.getAiProvider()];
+
+        List<String> labels = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        if (!isVirtualTab(currentTab) && !RuleEngine.CAT_OTHER.equals(currentTab)) {
+            int curCount = countAiCandidates(AI_MODE_CURRENT_TAB, currentTab);
+            if (curCount > 0) {
+                final String tabTarget = currentTab;
+                labels.add("拆分重排当前分类「" + tabTarget + "」（" + curCount + " 个）— 推荐");
+                actions.add(() -> startAiClassifyForCategory(tabTarget));
+            }
+        }
+        labels.add("极速补分类（仅「其他」未识别：" + onlyOther + " 个）");
+        actions.add(() -> startAiClassifyMode(AI_MODE_ONLY_OTHER, null));
+        labels.add("全量精细重排（" + all + " 个，允许跨类重复，3 路并发）");
+        actions.add(() -> startAiClassifyMode(AI_MODE_ALL, null));
+        labels.add("仅未经过 AI 的应用（" + noAi + " 个，3 路并发）");
+        actions.add(() -> startAiClassifyMode(AI_MODE_NO_AI, null));
+
+        new AlertDialog.Builder(this, theme.dialogThemeRes())
+                .setTitle("选择 AI 分类范围（" + provName + "）")
+                .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
+                .setNeutralButton("设置/测速", (d, w) -> dialogs.showSettings())
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private int countAiCandidates(int mode, String targetTab) {
+        int c = 0;
+        for (AppItem a : allApps) {
+            if (a.hidden || a.manualLocked) continue;
+            if (mode == AI_MODE_ONLY_OTHER) {
+                if (RuleEngine.CAT_OTHER.equals(a.primaryCategory)) c++;
+            } else if (mode == AI_MODE_NO_AI) {
+                if (!prefs.hasAiCategory(a.pkg) || RuleEngine.CAT_OTHER.equals(a.primaryCategory)) c++;
+            } else if (mode == AI_MODE_CURRENT_TAB) {
+                if (targetTab != null && a.hasCategory(targetTab)) c++;
+            } else {
+                c++;
+            }
+        }
+        return c;
+    }
+
+    void startAiClassify(boolean incremental) {
+        startAiClassifyMode(incremental ? AI_MODE_ONLY_OTHER : AI_MODE_ALL, null);
+    }
+
+    void startAiClassifyForCategory(String category) {
+        startAiClassifyMode(AI_MODE_CURRENT_TAB, category);
+    }
+
+    void startAiClassifyMode(int mode, String targetTab) {
+        String base = prefs.getAiBase();
+        String model = prefs.getAiModel();
+        String key = prefs.getApiKey();
+        if (base.isEmpty() || model.isEmpty()) {
+            toast("先在设置里填好接口地址和模型");
+            dialogs.showSettings();
+            return;
+        }
+        if (allApps.isEmpty()) {
+            toast("应用还没扫描完，稍等一下");
+            return;
+        }
+
+        List<AppItem> candidates = new ArrayList<>();
+        Map<String, AppItem> appByPkg = new HashMap<>();
+        for (AppItem a : allApps) {
+            appByPkg.put(a.pkg, a);
+            if (a.hidden || a.manualLocked) continue;
+            if (mode == AI_MODE_ONLY_OTHER) {
+                if (RuleEngine.CAT_OTHER.equals(a.primaryCategory)) candidates.add(a);
+            } else if (mode == AI_MODE_NO_AI) {
+                if (!prefs.hasAiCategory(a.pkg) || RuleEngine.CAT_OTHER.equals(a.primaryCategory)) candidates.add(a);
+            } else if (mode == AI_MODE_CURRENT_TAB) {
+                if (targetTab != null && a.hasCategory(targetTab)) candidates.add(a);
+            } else {
+                candidates.add(a);
+            }
+        }
+        if (candidates.isEmpty()) {
+            new AlertDialog.Builder(this, theme.dialogThemeRes())
+                    .setTitle("当前范围无需分类")
+                    .setMessage(mode == AI_MODE_ONLY_OTHER
+                            ? "本地规则已将所有应用分类（没有「其他」项）。是否对全部应用执行 AI 精细多标签重排？"
+                            : "没有待处理应用（手动锁定的应用不会被 AI 覆盖）。是否全量重新分类？")
+                    .setPositiveButton("全量并发重排", (d, w) -> startAiClassifyMode(AI_MODE_ALL, null))
+                    .setNegativeButton("取消", null)
+                    .show();
+            return;
+        }
+
+        final List<List<AppItem>> batches = new ArrayList<>();
+        for (int i = 0; i < candidates.size(); i += AI_BATCH_SIZE) {
+            batches.add(new ArrayList<>(candidates.subList(i, Math.min(candidates.size(), i + AI_BATCH_SIZE))));
+        }
+        final int totalBatches = batches.size();
+        final List<String> runningCats = new CopyOnWriteArrayList<>(
+                prefs.getCategoryOrder(repo.getRuleEngine(), allApps));
+        final String instruction = prefs.getAiInstruction();
+        final boolean jsonMode = prefs.isAiJsonMode();
+
+        aiClient.resetCancel();
+
+        // Rich live progress view: ProgressBar + live status + elapsed timer
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(16), dp(22), dp(10));
+
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(totalBatches * 100);
+        bar.setProgress(5);
+        box.addView(bar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView progressTv = new TextView(this);
+        progressTv.setText("准备中…共 " + candidates.size() + " 个应用，" + totalBatches + " 批"
+                + (totalBatches > 1 ? "（首批定名后并发）" : ""));
+        progressTv.setTextColor(theme.colorText);
+        progressTv.setTextSize(14);
+        progressTv.setPadding(0, dp(10), 0, dp(4));
+        box.addView(progressTv);
+
+        TextView detailTv = new TextView(this);
+        detailTv.setText("模型：" + model + " · 已耗时 0s");
+        detailTv.setTextColor(theme.colorSub);
+        detailTv.setTextSize(12);
+        box.addView(detailTv);
+
+        AlertDialog progress = new AlertDialog.Builder(this, theme.dialogThemeRes())
+                .setTitle("AI 精细分类中")
+                .setView(box)
+                .setCancelable(false)
+                .setNegativeButton("取消", (d, w) -> aiClient.cancelAsync())
+                .create();
+        progress.show();
+
+        final long startMs = System.currentTimeMillis();
+        final AtomicInteger doneBatches = new AtomicInteger(0);
+        final AtomicInteger receivedChars = new AtomicInteger(0);
+        final AtomicReference<String> lastStatus = new AtomicReference<>("正在连接接口…");
+        final Handler timerHandler = new Handler(Looper.getMainLooper());
+        final boolean[] finished = {false};
+
+        final Runnable tickRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (finished[0] || !isAlive()) return;
+                long secs = (System.currentTimeMillis() - startMs) / 1000L;
+                int db = doneBatches.get();
+                int rc = receivedChars.get();
+                progressTv.setText("已完成 " + db + " / " + totalBatches + " 批 · " + lastStatus.get());
+                String extra = rc > 0 ? (" · 已接收 " + rc + " 字符") : "";
+                detailTv.setText("模型：" + model + extra + " · 已耗时 " + secs + "s");
+                int pct = Math.min(totalBatches * 100, db * 100 + (rc > 0 ? Math.min(85, rc / 12) : 12));
+                bar.setProgress(Math.max(bar.getProgress(), pct));
+                timerHandler.postDelayed(this, 800);
+            }
+        };
+        timerHandler.postDelayed(tickRunnable, 400);
+
+        new Thread(() -> {
+            Map<String, List<String>> allProposed = new ConcurrentHashMap<>();
+            AtomicReference<String> errRef = new AtomicReference<>(null);
+            ExecutorService pool = Executors.newFixedThreadPool(Math.min(AI_CONCURRENCY, totalBatches));
+            try {
+                // Always run Batch 1 first when multiple batches exist so newly coined
+                // fine-grained category names propagate cleanly to concurrent batches 2..N.
+                int parallelStart = 0;
+                if (totalBatches > 1 && !aiClient.isCancelled()) {
+                    parallelStart = 1;
+                    runSingleAiBatch(0, batches.get(0), base, model, key, runningCats, instruction,
+                            jsonMode, allProposed, doneBatches, receivedChars, lastStatus, errRef);
+                }
+
+                if (errRef.get() == null && !aiClient.isCancelled() && parallelStart < totalBatches) {
+                    List<Future<?>> futures = new ArrayList<>();
+                    for (int b = parallelStart; b < totalBatches; b++) {
+                        final int idx = b;
+                        final List<AppItem> sub = batches.get(b);
+                        futures.add(pool.submit(() -> {
+                            if (aiClient.isCancelled() || errRef.get() != null) return;
+                            runSingleAiBatch(idx, sub, base, model, key, runningCats, instruction,
+                                    jsonMode, allProposed, doneBatches, receivedChars, lastStatus, errRef);
+                        }));
+                    }
+                    for (Future<?> f : futures) {
+                        try { f.get(); } catch (Exception ignored) {}
+                    }
+                }
+            } finally {
+                pool.shutdownNow();
+            }
+
+            final String finalErr = errRef.get();
+            final boolean wasCancelled = aiClient.isCancelled();
+            final Map<String, List<String>> orderedResult = new LinkedHashMap<>();
+            for (AppItem a : candidates) {
+                List<String> c = allProposed.get(a.pkg);
+                if (c != null && !c.isEmpty()) orderedResult.put(a.pkg, c);
+            }
+            final long elapsed = (System.currentTimeMillis() - startMs) / 1000L;
+
+            runOnUiThread(() -> {
+                finished[0] = true;
+                timerHandler.removeCallbacksAndMessages(null);
+                if (!isAlive()) return;
+                try { progress.dismiss(); } catch (Throwable ignored) {}
+                if (wasCancelled) {
+                    if (!orderedResult.isEmpty()) {
+                        dialogs.showAiDiffPreview(orderedResult, appByPkg);
+                    } else {
+                        toast("已取消（耗时 " + elapsed + "s）");
+                    }
+                } else if (finalErr != null) {
+                    AlertDialog.Builder ab = new AlertDialog.Builder(MainActivity.this, theme.dialogThemeRes())
+                            .setTitle("AI 分类未全部完成（" + elapsed + "s）")
+                            .setMessage(finalErr + (orderedResult.isEmpty() ? ""
+                                    : "\n\n已有 " + orderedResult.size() + " 条建议结果，可先预览应用。"))
+                            .setNegativeButton("知道了", null);
+                    if (!orderedResult.isEmpty()) {
+                        ab.setPositiveButton("预览已获取结果", (d, w) -> dialogs.showAiDiffPreview(orderedResult, appByPkg));
+                    }
+                    ab.show();
+                } else {
+                    toast("AI 分析完成，耗时 " + elapsed + "s");
+                    dialogs.showAiDiffPreview(orderedResult, appByPkg);
+                }
+            });
+        }, "ai-coordinator").start();
+    }
+
+    private void runSingleAiBatch(
+            int idx, List<AppItem> sub, String base, String model, String key,
+            List<String> runningCats, String instruction, boolean jsonMode,
+            Map<String, List<String>> allProposed, AtomicInteger doneBatches,
+            AtomicInteger receivedChars, AtomicReference<String> lastStatus,
+            AtomicReference<String> errRef
+    ) {
+        final int[] lastReported = {0};
+        try {
+            Map<String, List<String>> ruleHints = new HashMap<>();
+            RuleEngine re = repo.getRuleEngine();
+            for (AppItem a : sub) {
+                RuleEngine.ExceptionRule ex = re.matchException(a.label, a.pkg);
+                if (ex != null && ex.tags != null && !ex.tags.isEmpty()) {
+                    ruleHints.put(a.pkg, ex.tags);
+                }
+            }
+            Map<String, List<String>> map = aiClient.classifyBatch(
+                    base, model, key, new ArrayList<>(runningCats), instruction, jsonMode, sub, ruleHints,
+                    new AiClient.ProgressListener() {
+                        @Override public void onStatus(String status) {
+                            lastStatus.set("第" + (idx + 1) + "批：" + status);
+                        }
+                        @Override public void onCharsReceived(int totalChars) {
+                            int delta = totalChars - lastReported[0];
+                            if (delta > 0) {
+                                lastReported[0] = totalChars;
+                                receivedChars.addAndGet(delta);
+                                lastStatus.set("正在流式接收分类结果…");
+                            }
+                        }
+                    });
+            for (AppItem a : sub) {
+                List<String> cats = map.get(a.pkg);
+                if (cats != null && !cats.isEmpty()) {
+                    List<String> valid = new ArrayList<>();
+                    for (String c : cats) {
+                        if (RuleEngine.isValidCategory(c) && !valid.contains(c)) {
+                            valid.add(c);
+                            if (!runningCats.contains(c)) {
+                                runningCats.add(c);
+                            }
+                        }
+                    }
+                    if (!valid.isEmpty()) {
+                        allProposed.put(a.pkg, valid);
+                    }
+                }
+            }
+            doneBatches.incrementAndGet();
+            lastStatus.set("已返回 " + allProposed.size() + " 个结果");
+        } catch (Exception e) {
+            if (!aiClient.isCancelled()) {
+                errRef.compareAndSet(null, e.getMessage());
+            }
+        }
+    }
+
+    // ---- Multi-select Helpers ----
+    @Override
+    public void enterMultiSelect(AppItem initial) {
+        multiSelectMode = true;
+        selectedPkgs.clear();
+        if (initial != null) selectedPkgs.add(initial.pkg);
+        multiCountView.setText("已选 " + selectedPkgs.size() + " 个");
+        multiBar.setVisibility(View.VISIBLE);
+        adapter.notifyDataSetChanged();
+    }
+
+    private void exitMultiSelect() {
+        multiSelectMode = false;
+        selectedPkgs.clear();
+        multiBar.setVisibility(View.GONE);
+        adapter.notifyDataSetChanged();
+    }
+
+    private List<AppItem> selectedItems() {
+        List<AppItem> out = new ArrayList<>();
+        for (AppItem a : allApps) if (selectedPkgs.contains(a.pkg)) out.add(a);
+        return out;
+    }
+
+    // ---- DialogsController.Host ----
+    @Override public ThemeUtils getThemeUtils() { return theme; }
+    @Override public PrefsStore getPrefs() { return prefs; }
+    @Override public AppRepository getRepo() { return repo; }
+    @Override public AiClient getAiClient() { return aiClient; }
+    @Override public List<AppItem> getAllApps() { return allApps; }
+    @Override public boolean isAlive() { return !isFinishing() && !isDestroyed(); }
+
+    @Override
+    public void onAppearanceChanged() {
+        applyThemeAndStylesInPlace();
+        CategoryWidgetProvider.refreshAll(this);
+    }
+
+    @Override
+    public void onDataChanged(boolean refreshWidgets) {
+        buildChips();
+        refreshList();
+        if (refreshWidgets) CategoryWidgetProvider.refreshAll(this);
+    }
+
+    @Override
+    public void requestExportDocument() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, "智能分类抽屉配置-v2.json");
+        try { startActivityForResult(intent, REQ_EXPORT_JSON); } catch (Throwable e) { toast("无法打开文件选择器"); }
+    }
+
+    @Override
+    public void requestImportDocument() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try { startActivityForResult(intent, REQ_IMPORT_JSON); } catch (Throwable e) { toast("无法打开文件选择器"); }
+    }
+
+    @Override
+    public void toggleEdgeService(boolean enable) {
+        Intent svc = new Intent(this, EdgeSidebarService.class);
+        if (enable && Settings.canDrawOverlays(this)) {
+            startService(svc);
+        } else {
+            stopService(svc);
+        }
+    }
+
+    @Override
+    public void triggerAiClassify() {
+        startAiClassify(prefs.isAiIncremental());
+    }
+
+    private int dp(float v) { return theme.dp(this, v); }
+    private void toast(String msg) { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); }
+
+    // ---- Adapter with ViewHolder & async LRU icon loading ----
+    private final class AppAdapter extends BaseAdapter {
+        private final class Holder {
+            LinearLayout card;
+            FrameLayout iconFrame;
+            ImageView icon;
+            TextView label;
+            TextView badge;
+            String boundPkg;
+        }
+
+        @Override public int getCount() { return shown.size(); }
+        @Override public Object getItem(int position) { return shown.get(position); }
+        @Override public long getItemId(int position) { return position; }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            Holder h;
+            if (convertView != null && convertView.getTag() instanceof Holder) {
+                h = (Holder) convertView.getTag();
+            } else {
+                h = new Holder();
+                LinearLayout card = new LinearLayout(MainActivity.this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER_HORIZONTAL);
+                card.setPadding(dp(5), dp(10), dp(5), dp(9));
+
+                int iconSize = dp(prefs.isHideNames() ? 58 : 48);
+                FrameLayout iconFrame = new FrameLayout(MainActivity.this);
+
+                ImageView iv = new ImageView(MainActivity.this);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                FrameLayout.LayoutParams ivFlp = new FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER);
+                iconFrame.addView(iv, ivFlp);
+
+                // Frosted mini-pill badge overlaid in top-right corner so card heights stay strictly uniform
+                TextView badge = new TextView(MainActivity.this);
+                badge.setTextSize(8.5f);
+                badge.setGravity(Gravity.CENTER);
+                badge.setIncludeFontPadding(false);
+                badge.setPadding(dp(4), dp(2), dp(4), dp(2));
+                FrameLayout.LayoutParams bFlp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.TOP | Gravity.END);
+                bFlp.rightMargin = dp(1);
+                iconFrame.addView(badge, bFlp);
+
+                card.addView(iconFrame, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, iconSize));
+
+                TextView label = new TextView(MainActivity.this);
+                label.setTextSize(11.5f);
+                label.setLetterSpacing(0.01f);
+                label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                label.setGravity(Gravity.CENTER);
+                label.setSingleLine(true);
+                label.setMaxLines(1);
+                label.setIncludeFontPadding(false);
+                label.setEllipsize(TextUtils.TruncateAt.END);
+                label.setPadding(dp(2), dp(7), dp(2), 0);
+                card.addView(label, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                h.card = card;
+                h.iconFrame = iconFrame;
+                h.icon = iv;
+                h.label = label;
+                h.badge = badge;
+                card.setTag(h);
+                convertView = card;
+            }
+
+            AppItem item = shown.get(position);
+            boolean selected = multiSelectMode && selectedPkgs.contains(item.pkg);
+
+            if (selected) {
+                h.card.setBackground(theme.pillDrawable(MainActivity.this,
+                        Color.argb(135, Color.red(theme.colorAccentLight), Color.green(theme.colorAccentLight), Color.blue(theme.colorAccentLight)), 18));
+            } else {
+                h.card.setBackground(theme.cardDrawable(MainActivity.this, prefs.isGlassOn(), prefs.getFrost(), 18f, true));
+            }
+
+            int iconSize = dp(prefs.isHideNames() ? 58 : 48);
+            ViewGroup.LayoutParams frameLp = h.iconFrame.getLayoutParams();
+            if (frameLp.height != iconSize) {
+                frameLp.height = iconSize;
+                h.iconFrame.setLayoutParams(frameLp);
+            }
+            ViewGroup.LayoutParams ivLp = h.icon.getLayoutParams();
+            if (ivLp.width != iconSize) {
+                ivLp.width = iconSize;
+                ivLp.height = iconSize;
+                h.icon.setLayoutParams(ivLp);
+            }
+
+            h.label.setText(item.label);
+            h.label.setTextColor(theme.colorText);
+            h.label.setVisibility(prefs.isHideNames() ? View.GONE : View.VISIBLE);
+            h.icon.setContentDescription(item.label + "，" + item.formattedTags());
+
+            String badgeText = selected ? "✓"
+                    : (item.pinned ? "★" : (item.tags.size() > 1 ? "••" : ""));
+            if (badgeText.isEmpty()) {
+                h.badge.setVisibility(View.GONE);
+            } else {
+                h.badge.setVisibility(View.VISIBLE);
+                h.badge.setText(badgeText);
+                h.badge.setBackground(theme.miniBadgeDrawable(MainActivity.this, selected, !selected && item.pinned));
+                h.badge.setTextColor(selected ? Color.WHITE : (item.pinned ? theme.colorStar : theme.colorAccent));
+            }
+
+            // Load downscaled icon asynchronously with recycled-view tag guard
+            h.boundPkg = item.pkg;
+            Bitmap cached = repo.getIconBitmap(item.pkg);
+            if (cached != null) {
+                h.icon.setImageBitmap(cached);
+            } else {
+                h.icon.setImageResource(android.R.drawable.sym_def_app_icon);
+                final String targetPkg = item.pkg;
+                iconExecutor.execute(() -> {
+                    final Bitmap bmp = repo.getIconBitmap(targetPkg);
+                    if (bmp != null) {
+                        runOnUiThread(() -> {
+                            if (targetPkg.equals(h.boundPkg)) {
+                                h.icon.setImageBitmap(bmp);
+                            }
+                        });
+                    }
+                });
+            }
+            return convertView;
+        }
+    }
+}

@@ -1,0 +1,981 @@
+package com.zhao.appdrawer;
+
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Spinner;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Cleanly encapsulates Settings, Category Manager, Custom Rules, AI Diff Preview,
+ * Backup/Restore, and App Multi-Tag dialogs using theme-aware AlertDialogs.
+ */
+final class DialogsController {
+    interface Host {
+        ThemeUtils getThemeUtils();
+        PrefsStore getPrefs();
+        AppRepository getRepo();
+        AiClient getAiClient();
+        List<AppItem> getAllApps();
+        boolean isAlive();
+        void onAppearanceChanged();
+        void onDataChanged(boolean refreshWidgets);
+        void requestExportDocument();
+        void requestImportDocument();
+        void toggleEdgeService(boolean enable);
+        void enterMultiSelect(AppItem initial);
+        void triggerAiClassify();
+    }
+
+    private final MainActivity activity;
+    private final Host host;
+
+    DialogsController(MainActivity activity, Host host) {
+        this.activity = activity;
+        this.host = host;
+    }
+
+    private AlertDialog.Builder builder() {
+        return new AlertDialog.Builder(activity, host.getThemeUtils().dialogThemeRes());
+    }
+
+    private TextView sectionLabel(String text) {
+        ThemeUtils th = host.getThemeUtils();
+        TextView tv = new TextView(activity);
+        tv.setText(text);
+        tv.setTextSize(12);
+        tv.setTextColor(th.colorAccent);
+        tv.setPadding(0, th.dp(activity, 14), 0, th.dp(activity, 4));
+        return tv;
+    }
+
+    private TextView subLabel(String text) {
+        ThemeUtils th = host.getThemeUtils();
+        TextView tv = new TextView(activity);
+        tv.setText(text);
+        tv.setTextSize(13);
+        tv.setTextColor(th.colorSub);
+        tv.setPadding(0, th.dp(activity, 8), 0, th.dp(activity, 2));
+        return tv;
+    }
+
+    private EditText field(String hint, String value, boolean secret) {
+        ThemeUtils th = host.getThemeUtils();
+        EditText et = new EditText(activity);
+        et.setHint(hint);
+        et.setText(value == null ? "" : value);
+        et.setSingleLine(true);
+        et.setTextSize(14);
+        et.setTextColor(th.colorText);
+        et.setHintTextColor(th.colorSub);
+        if (secret) {
+            et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        }
+        return et;
+    }
+
+    private LinearLayout dialogContainer() {
+        ThemeUtils th = host.getThemeUtils();
+        LinearLayout ll = new LinearLayout(activity);
+        ll.setOrientation(LinearLayout.VERTICAL);
+        int h = th.dp(activity, 20);
+        int v = th.dp(activity, 10);
+        ll.setPadding(h, v, h, v);
+        return ll;
+    }
+
+    // ---- 1. Settings Dialog ----
+    void showSettings() {
+        ThemeUtils th = host.getThemeUtils();
+        PrefsStore prefs = host.getPrefs();
+        LinearLayout root = dialogContainer();
+
+        // Appearance
+        root.addView(sectionLabel("外观与壁纸模糊"));
+        Switch glassSw = new Switch(activity);
+        glassSw.setText("玻璃拟态卡片");
+        glassSw.setTextColor(th.colorText);
+        glassSw.setChecked(prefs.isGlassOn());
+        root.addView(glassSw);
+
+        TextView frostLbl = subLabel("卡片磨砂透明度 " + prefs.getFrost() + "%");
+        root.addView(frostLbl);
+        SeekBar frostBar = new SeekBar(activity);
+        frostBar.setMax(100);
+        frostBar.setProgress(prefs.getFrost());
+        frostBar.setEnabled(prefs.isGlassOn());
+        frostBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                frostLbl.setText("卡片磨砂透明度 " + p + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        root.addView(frostBar);
+        glassSw.setOnCheckedChangeListener((b, c) -> frostBar.setEnabled(c));
+
+        Switch wallpaperSw = new Switch(activity);
+        wallpaperSw.setText("透视真实桌面壁纸");
+        wallpaperSw.setTextColor(th.colorText);
+        wallpaperSw.setChecked(prefs.isWallpaperBg());
+        root.addView(wallpaperSw);
+
+        TextView blurLbl = subLabel("壁纸模糊半径 " + prefs.getBlurRadius() + "px"
+                + (Build.VERSION.SDK_INT >= 31 ? "（Android 12+ 实时高斯模糊）" : "（需 Android 12+）"));
+        root.addView(blurLbl);
+        SeekBar blurBar = new SeekBar(activity);
+        blurBar.setMax(120);
+        blurBar.setProgress(prefs.getBlurRadius());
+        blurBar.setEnabled(prefs.isWallpaperBg() && Build.VERSION.SDK_INT >= 31);
+        blurBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                blurLbl.setText("壁纸模糊半径 " + p + "px");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        root.addView(blurBar);
+        wallpaperSw.setOnCheckedChangeListener((b, c) -> blurBar.setEnabled(c && Build.VERSION.SDK_INT >= 31));
+
+        Switch hideNamesSw = new Switch(activity);
+        hideNamesSw.setText("隐藏应用名称（仅显示图标）");
+        hideNamesSw.setTextColor(th.colorText);
+        hideNamesSw.setChecked(prefs.isHideNames());
+        root.addView(hideNamesSw);
+
+        Switch hideEmptySw = new Switch(activity);
+        hideEmptySw.setText("隐藏空分类（推荐，搭配细分分类更清爽）");
+        hideEmptySw.setTextColor(th.colorText);
+        hideEmptySw.setChecked(prefs.isHideEmptyCats());
+        root.addView(hideEmptySw);
+
+        root.addView(subLabel("网格列数"));
+        Spinner colsSpinner = new Spinner(activity);
+        String[] colNames = {"自动适配（手机/折叠屏/平板）", "3 列", "4 列", "5 列", "6 列"};
+        colsSpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item, colNames));
+        int savedCols = prefs.getGridCols();
+        colsSpinner.setSelection(savedCols >= 3 && savedCols <= 6 ? savedCols - 2 : 0);
+        root.addView(colsSpinner);
+
+        // Triggers & Stats
+        root.addView(sectionLabel("全局呼出与智能统计"));
+        boolean hasUsage = UsageHelper.hasUsagePermission(activity);
+        Button usageBtn = new Button(activity);
+        usageBtn.setText(hasUsage ? "✓ 已授权系统使用统计（点击查看）" : "授权「使用情况访问」提升常用/最近准确度");
+        usageBtn.setOnClickListener(v -> UsageHelper.openUsageSettings(activity));
+        root.addView(usageBtn);
+
+        Switch edgeSw = new Switch(activity);
+        edgeSw.setText("启用边缘侧滑呼出把手（需悬浮窗权限）");
+        edgeSw.setTextColor(th.colorText);
+        edgeSw.setChecked(prefs.isEdgeEnabled() && Settings.canDrawOverlays(activity));
+        root.addView(edgeSw);
+
+        Spinner sideSpinner = new Spinner(activity);
+        sideSpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"右侧边缘", "左侧边缘"}));
+        sideSpinner.setSelection(prefs.getEdgeSide() == 1 ? 1 : 0);
+        root.addView(sideSpinner);
+
+        TextView yLbl = subLabel("边缘把手垂直位置 " + prefs.getEdgeYPct() + "%");
+        root.addView(yLbl);
+        SeekBar yBar = new SeekBar(activity);
+        yBar.setMax(70); // maps 15..85
+        yBar.setProgress(Math.max(0, prefs.getEdgeYPct() - 15));
+        yBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
+                yLbl.setText("边缘把手垂直位置 " + (p + 15) + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar sb) {}
+            @Override public void onStopTrackingTouch(SeekBar sb) {}
+        });
+        root.addView(yBar);
+
+        // AI Config
+        root.addView(sectionLabel("AI 智能分类配置"));
+        Spinner provSpinner = new Spinner(activity);
+        provSpinner.setAdapter(new ArrayAdapter<>(activity, android.R.layout.simple_spinner_dropdown_item, AiClient.PROVIDER_NAMES));
+        provSpinner.setSelection(prefs.getAiProvider());
+        root.addView(provSpinner);
+
+        root.addView(subLabel("接口地址 (Base URL)"));
+        EditText baseEt = field("https://…/v1", prefs.getAiBase(), false);
+        root.addView(baseEt);
+
+        root.addView(subLabel("模型名称"));
+        EditText modelEt = field("model name", prefs.getAiModel(), false);
+        root.addView(modelEt);
+
+        root.addView(subLabel("API Key（Keystore 硬件加密，本地 Ollama 可留空）"));
+        EditText keyEt = field("sk-… 或留空", prefs.getApiKey(), true);
+        root.addView(keyEt);
+
+        Button testBtn = new Button(activity);
+        testBtn.setText("测试连接");
+        root.addView(testBtn);
+        testBtn.setOnClickListener(v -> {
+            String base = baseEt.getText().toString().trim();
+            String model = modelEt.getText().toString().trim();
+            String key = keyEt.getText().toString().trim();
+            if (base.isEmpty() || model.isEmpty()) {
+                toast("请先填写接口地址和模型");
+                return;
+            }
+            testBtn.setEnabled(false);
+            final long t0 = System.currentTimeMillis();
+            final java.util.concurrent.atomic.AtomicReference<String> stage =
+                    new java.util.concurrent.atomic.AtomicReference<>("准备中");
+            final java.util.concurrent.atomic.AtomicBoolean done =
+                    new java.util.concurrent.atomic.AtomicBoolean(false);
+            final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            final AiClient testClient = new AiClient(); // isolated so main classify cancel never poisons test
+            final boolean vpnActive = isVpnActive();
+
+            final Runnable tick = new Runnable() {
+                @Override
+                public void run() {
+                    if (done.get() || !host.isAlive()) return;
+                    long secs = (System.currentTimeMillis() - t0) / 1000L;
+                    if (secs >= 38) {
+                        if (done.compareAndSet(false, true)) {
+                            testClient.cancelAsync();
+                            testBtn.setEnabled(true);
+                            testBtn.setText("测试连接");
+                            builder().setTitle("连接测试超时")
+                                    .setMessage("VPN状态：" + (vpnActive ? "已检测到 VPN" : "未检测到 VPN")
+                                            + "\n卡住阶段：" + stage.get() + "（已超过 38s）\n\n"
+                                            + "建议切换 VPN 节点或检查分流规则，或改用 DeepSeek / 通义千问 / 硅基流动。")
+                                    .setPositiveButton("知道了", null).show();
+                        }
+                        return;
+                    }
+                    testBtn.setText("测试中 " + secs + "s · " + stage.get());
+                    h.postDelayed(this, 500);
+                }
+            };
+            h.post(tick);
+
+            new Thread(() -> {
+                String msg;
+                try {
+                    msg = testClient.diagnoseConnection(base, model, key, vpnActive,
+                            new AiClient.ProgressListener() {
+                                @Override public void onStatus(String s) { stage.set(s); }
+                            });
+                } catch (Throwable t) {
+                    msg = "测试异常：" + (t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
+                }
+                final String finalMsg = msg;
+                activity.runOnUiThread(() -> {
+                    if (!done.compareAndSet(false, true)) return;
+                    h.removeCallbacksAndMessages(null);
+                    if (!host.isAlive()) return;
+                    testBtn.setEnabled(true);
+                    testBtn.setText("测试连接");
+                    builder().setTitle("连接诊断结果").setMessage(finalMsg)
+                            .setPositiveButton("知道了", null).show();
+                });
+            }, "ai-diag-test").start();
+        });
+
+        Switch jsonModeSw = new Switch(activity);
+        jsonModeSw.setText("启用 JSON Mode（提升返回稳定性，不支持时自动降级）");
+        jsonModeSw.setTextColor(th.colorText);
+        jsonModeSw.setChecked(prefs.isAiJsonMode());
+        root.addView(jsonModeSw);
+
+        Switch incSw = new Switch(activity);
+        incSw.setText("默认增量分类（仅分类新增或「其他」应用，省 Token）");
+        incSw.setTextColor(th.colorText);
+        incSw.setChecked(prefs.isAiIncremental());
+        root.addView(incSw);
+
+        root.addView(subLabel("自定义分类诉求（可选）"));
+        EditText instEt = new EditText(activity);
+        instEt.setHint("例如：把科研/实验室应用单独分一类；Google 工具都放 Google系列");
+        instEt.setText(prefs.getAiInstruction());
+        instEt.setTextSize(14);
+        instEt.setTextColor(th.colorText);
+        instEt.setHintTextColor(th.colorSub);
+        instEt.setMinLines(2);
+        instEt.setGravity(Gravity.TOP);
+        root.addView(instEt);
+
+        TextView note = new TextView(activity);
+        note.setText("隐私说明：点击「AI 分类」时仅将待分类应用名称和包名发送至你选择的接口。API Key 经 Android Keystore (AES-256-GCM) 加密保存在独立文件中，且已从系统云备份与导出 JSON 中排除。远程接口默认强制 HTTPS，仅 localhost/127.0.0.1 允许 HTTP。");
+        note.setTextSize(12);
+        note.setTextColor(th.colorSub);
+        note.setPadding(0, th.dp(activity, 10), 0, 0);
+        root.addView(note);
+
+        final boolean[] firstSelect = {true};
+        provSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                if (firstSelect[0]) {
+                    firstSelect[0] = false;
+                    return;
+                }
+                if (pos < AiClient.PROVIDER_NAMES.length - 1) {
+                    baseEt.setText(AiClient.PROVIDER_BASES[pos]);
+                    modelEt.setText(AiClient.PROVIDER_MODELS[pos]);
+                }
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(root);
+        builder().setTitle("设置 · v2.1.3")
+                .setView(scroll)
+                .setPositiveButton("保存", (d, w) -> {
+                    int colPos = colsSpinner.getSelectedItemPosition();
+                    int cols = colPos == 0 ? 0 : colPos + 2;
+                    prefs.saveAppearance(
+                            glassSw.isChecked(),
+                            frostBar.getProgress(),
+                            wallpaperSw.isChecked(),
+                            blurBar.getProgress(),
+                            hideNamesSw.isChecked(),
+                            cols,
+                            hideEmptySw.isChecked());
+                    prefs.saveAiConfig(
+                            provSpinner.getSelectedItemPosition(),
+                            baseEt.getText().toString(),
+                            modelEt.getText().toString(),
+                            keyEt.getText().toString(),
+                            instEt.getText().toString(),
+                            jsonModeSw.isChecked(),
+                            incSw.isChecked());
+
+                    boolean wantEdge = edgeSw.isChecked();
+                    prefs.setEdgeConfig(wantEdge, sideSpinner.getSelectedItemPosition(), yBar.getProgress() + 15);
+                    if (wantEdge && !Settings.canDrawOverlays(activity)) {
+                        toast("请先授予悬浮窗权限以开启边缘侧滑把手");
+                        Intent ov = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + activity.getPackageName()));
+                        try { activity.startActivity(ov); } catch (Throwable ignored) {}
+                    } else {
+                        host.toggleEdgeService(wantEdge);
+                    }
+                    toast("已保存");
+                    host.onAppearanceChanged();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    // ---- 2. Overflow / More Tools Menu ----
+    void showMoreMenu() {
+        PrefsStore prefs = host.getPrefs();
+        List<String> labels = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+
+        labels.add("分类管理（增删 / 改名 / 合并 / 排序）");
+        actions.add(this::showCategoryManager);
+
+        labels.add("自定义本地关键词规则");
+        actions.add(this::showCustomRulesDialog);
+
+        labels.add("批量多选管理应用");
+        actions.add(() -> host.enterMultiSelect(null));
+
+        if (prefs.hasAiSnapshot()) {
+            labels.add("撤销上次 AI 分类结果");
+            actions.add(() -> {
+                int n = prefs.undoLastAiSnapshot();
+                host.getRepo().reResolveAllCategories(host.getAllApps());
+                host.onDataChanged(true);
+                toast("已回滚 " + n + " 个应用的 AI 分类");
+            });
+        }
+
+        labels.add("备份与恢复配置（JSON，不含 Key）");
+        actions.add(this::showBackupDialog);
+
+        labels.add("全量 AI 重新分类（忽略增量）");
+        actions.add(() -> {
+            builder().setTitle("全量 AI 分类")
+                    .setMessage("将把所有非手动锁定的应用发送给 AI 重新精细归类（允许一应用多类重复出现，并传入已知应用纠错提示；手动锁定不会被覆盖）。")
+                    .setPositiveButton("开始", (d, w) -> activity.startAiClassify(false))
+                    .setNegativeButton("取消", null)
+                    .show();
+        });
+
+        labels.add("清空 AI 缓存（恢复内置精细规则）");
+        actions.add(() -> {
+            builder().setTitle("清空 AI 缓存")
+                    .setMessage("将清除所有 AI 分类缓存，恢复使用最新内置精细规则（你手动锁定过的分类会保留）。")
+                    .setPositiveButton("清空并恢复", (d, w) -> {
+                        int n = prefs.clearAllAiCache();
+                        host.getRepo().reResolveAllCategories(host.getAllApps());
+                        host.onDataChanged(true);
+                        toast("已恢复内置规则（清理 " + n + " 项缓存）");
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+        });
+
+        labels.add("支持作者 / 请喝杯咖啡");
+        actions.add(this::showSponsorDialog);
+
+        labels.add("关于 智能分类抽屉 v2.1.3");
+        actions.add(() -> builder().setTitle("智能分类抽屉 v2.1.3")
+                .setMessage("零第三方依赖 · Google 质感与强迫症懒人体验\n\n核心特性：\n• Google 四色立体渐变图标 & 蓝白毛玻璃高光视觉\n• 宁细勿粗的多标签 AI 分类（允许跨类重复出现）\n• 单行等高卡片 + 长按右侧标签一键删除/重排\n• 升级内置精细规则与 AI「已知」防误判提示\n• 内置微信 / 支付宝自愿支持入口（无广告、无弹窗）")
+                .setNeutralButton("支持作者", (d, w) -> showSponsorDialog())
+                .setPositiveButton("知道了", null)
+                .show());
+
+        builder().setTitle("更多工具")
+                .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
+                .show();
+    }
+
+    // ---- 2b. Optional Sponsor / Donation Dialog ----
+    void showSponsorDialog() {
+        ThemeUtils th = host.getThemeUtils();
+        LinearLayout box = dialogContainer();
+
+        TextView note = new TextView(activity);
+        note.setText(activity.getString(R.string.sponsor_note));
+        note.setTextSize(13.5f);
+        note.setTextColor(th.colorText);
+        note.setLineSpacing(th.dp(activity, 2), 1.15f);
+        note.setPadding(0, 0, 0, th.dp(activity, 12));
+        box.addView(note);
+
+        int count = 0;
+        int wechatQr = activity.getResources().getIdentifier("qr_wechat", "drawable", activity.getPackageName());
+        if (wechatQr != 0) {
+            box.addView(actionButton("打开微信赞赏 / 收款码", v -> showQrDialog("微信支持", wechatQr)));
+            count++;
+        }
+        int alipayQr = activity.getResources().getIdentifier("qr_alipay", "drawable", activity.getPackageName());
+        if (alipayQr != 0) {
+            box.addView(actionButton("打开支付宝赞赏 / 收款码", v -> showQrDialog("支付宝支持", alipayQr)));
+            count++;
+        }
+        count += addSponsorLinkButton(box, "GitHub Sponsors", activity.getString(R.string.sponsor_github_url));
+        count += addSponsorLinkButton(box, "爱发电支持", activity.getString(R.string.sponsor_afdian_url));
+        count += addSponsorLinkButton(box, "Buy Me a Coffee", activity.getString(R.string.sponsor_coffee_url));
+        count += addSponsorLinkButton(box, "前往 GitHub 仓库点 Star", activity.getString(R.string.github_repo_url));
+
+        if (count == 0) {
+            TextView hint = new TextView(activity);
+            hint.setText("当前为未配置链接的开源模板构建。\n\n如果你是作者，发布前只需：\n1. 在 res/values/strings.xml 中填写 GitHub / 爱发电 / Buy Me a Coffee 链接；\n2. 可选：放入 res/drawable/qr_wechat.png 或 qr_alipay.png，重新构建即可自动显示赞赏码。\n（留空则不会显示任何无效链接。）");
+            hint.setTextSize(12.5f);
+            hint.setTextColor(th.colorSub);
+            hint.setLineSpacing(th.dp(activity, 2), 1.12f);
+            box.addView(hint);
+        }
+
+        ScrollView sv = new ScrollView(activity);
+        sv.addView(box);
+        builder().setTitle("支持作者 / 请喝杯咖啡")
+                .setView(sv)
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
+    private Button actionButton(String text, View.OnClickListener listener) {
+        ThemeUtils th = host.getThemeUtils();
+        Button b = new Button(activity);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextColor(th.colorText);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = th.dp(activity, 8);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(listener);
+        return b;
+    }
+
+    private int addSponsorLinkButton(LinearLayout box, String label, String rawUrl) {
+        String url = rawUrl == null ? "" : rawUrl.trim();
+        if (!url.startsWith("https://") && !url.startsWith("http://")) return 0;
+        box.addView(actionButton(label, v -> openExternalUrl(url)));
+        return 1;
+    }
+
+    private void showQrDialog(String title, int drawableResId) {
+        ThemeUtils th = host.getThemeUtils();
+        LinearLayout box = dialogContainer();
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        android.widget.ImageView iv = new android.widget.ImageView(activity);
+        iv.setImageResource(drawableResId);
+        iv.setAdjustViewBounds(true);
+        iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        int width = th.dp(activity, 250);
+        box.addView(iv, new LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView tip = subLabel("可截图后在对应 App 中扫一扫，感谢支持！");
+        tip.setGravity(Gravity.CENTER);
+        box.addView(tip);
+        ScrollView sv = new ScrollView(activity);
+        sv.addView(box);
+        builder().setTitle(title)
+                .setView(sv)
+                .setPositiveButton("关闭", null)
+                .show();
+    }
+
+    private void openExternalUrl(String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
+        } catch (Throwable e) {
+            toast("无法打开链接：" + url);
+        }
+    }
+
+    // ---- 3. App Multi-Tag Picker ----
+    void showTagEditor(List<AppItem> targets, Runnable onDone) {
+        if (targets == null || targets.isEmpty()) return;
+        PrefsStore prefs = host.getPrefs();
+        List<String> allCats = prefs.getCategoryOrder(host.getRepo().getRuleEngine(), host.getAllApps());
+        allCats.remove(RuleEngine.TAB_ALL);
+        allCats.remove(RuleEngine.TAB_COMMON);
+        allCats.remove(RuleEngine.TAB_RECENT);
+        allCats.remove(RuleEngine.TAB_HIDDEN);
+
+        boolean[] checked = new boolean[allCats.size()];
+        if (targets.size() == 1) {
+            AppItem single = targets.get(0);
+            for (int i = 0; i < allCats.size(); i++) {
+                checked[i] = single.hasCategory(allCats.get(i));
+            }
+        }
+        String title = targets.size() == 1
+                ? "编辑「" + targets.get(0).label + "」标签（可多选）"
+                : "将选中的 " + targets.size() + " 个应用设为分类";
+
+        builder().setTitle(title)
+                .setMultiChoiceItems(allCats.toArray(new String[0]), checked, (d, which, isC) -> checked[which] = isC)
+                .setNeutralButton("＋ 新建分类", (d, w) -> promptNewCategory(name -> {
+                    prefs.unDismissCategory(name);
+                    List<String> order = prefs.getCategoryOrder(host.getRepo().getRuleEngine(), host.getAllApps());
+                    if (!order.contains(name)) {
+                        order.add(name);
+                        prefs.saveCategoryOrder(order);
+                    }
+                    for (AppItem a : targets) {
+                        Set<String> next = new LinkedHashSet<>(a.tags);
+                        if (next.size() == 1 && next.contains(RuleEngine.CAT_OTHER)) next.clear();
+                        next.add(name);
+                        prefs.setManualTags(a.pkg, new ArrayList<>(next));
+                    }
+                    host.getRepo().reResolveAllCategories(host.getAllApps());
+                    host.onDataChanged(true);
+                    toast("已加入「" + name + "」");
+                    if (onDone != null) onDone.run();
+                }))
+                .setPositiveButton("保存", (d, w) -> {
+                    List<String> chosen = new ArrayList<>();
+                    for (int i = 0; i < allCats.size(); i++) {
+                        if (checked[i]) chosen.add(allCats.get(i));
+                    }
+                    if (chosen.isEmpty()) chosen.add(RuleEngine.CAT_OTHER);
+                    for (AppItem a : targets) {
+                        prefs.setManualTags(a.pkg, chosen);
+                    }
+                    host.getRepo().reResolveAllCategories(host.getAllApps());
+                    host.onDataChanged(true);
+                    toast(targets.size() == 1
+                            ? targets.get(0).label + " → " + String.join(" · ", chosen)
+                            : "已更新 " + targets.size() + " 个应用");
+                    if (onDone != null) onDone.run();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    // ---- 4. Category Manager ----
+    void showCategoryManager() {
+        PrefsStore prefs = host.getPrefs();
+        List<String> order = prefs.getCategoryOrder(host.getRepo().getRuleEngine(), host.getAllApps());
+        String[] items = new String[order.size() + 1];
+        for (int i = 0; i < order.size(); i++) {
+            String cat = order.get(i);
+            int count = 0;
+            for (AppItem a : host.getAllApps()) {
+                if (!a.hidden && a.hasCategory(cat)) count++;
+            }
+            items[i] = cat + "（" + count + "）";
+        }
+        items[order.size()] = "＋ 新建分类…";
+
+        builder().setTitle("分类管理")
+                .setItems(items, (d, which) -> {
+                    if (which == order.size()) {
+                        promptNewCategory(name -> {
+                            prefs.unDismissCategory(name);
+                            if (!order.contains(name)) order.add(name);
+                            prefs.saveCategoryOrder(order);
+                            host.onDataChanged(true);
+                            toast("已新建分类：" + name);
+                            showCategoryManager();
+                        });
+                    } else {
+                        showSingleCategoryActions(order, which);
+                    }
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    void showSingleCategoryActionsByName(String cat) {
+        if (cat == null) return;
+        PrefsStore prefs = host.getPrefs();
+        List<String> order = prefs.getCategoryOrder(host.getRepo().getRuleEngine(), host.getAllApps());
+        int idx = order.indexOf(cat);
+        if (idx < 0) {
+            order.add(cat);
+            idx = order.size() - 1;
+        }
+        showSingleCategoryActions(order, idx);
+    }
+
+    private void showSingleCategoryActions(List<String> order, int index) {
+        String cat = order.get(index);
+        PrefsStore prefs = host.getPrefs();
+        int count = 0;
+        for (AppItem a : host.getAllApps()) {
+            if (!a.hidden && a.hasCategory(cat)) count++;
+        }
+        List<String> opts = new ArrayList<>();
+        if (count > 0) opts.add("用 AI 细分重排此分类（" + count + " 个）");
+        if (!RuleEngine.CAT_OTHER.equals(cat)) {
+            opts.add("一键删除分类（重复项仅移除标签，其余归「其他」）");
+        }
+        opts.add("重命名");
+        opts.add("合并到其他分类…");
+        if (index > 0) opts.add("上移一位");
+        if (index < order.size() - 1) opts.add("下移一位");
+
+        builder().setTitle("管理「" + cat + "」（" + count + "）")
+                .setItems(opts.toArray(new String[0]), (d, which) -> {
+                    String pick = opts.get(which);
+                    if (pick.startsWith("用 AI 细分重排")) {
+                        activity.startAiClassifyForCategory(cat);
+                    } else if (pick.startsWith("一键删除分类")) {
+                        int n = prefs.dissolveCategory(cat, host.getRepo().getRuleEngine(), host.getAllApps());
+                        host.getRepo().reResolveAllCategories(host.getAllApps());
+                        host.onDataChanged(true);
+                        toast("已删除「" + cat + "」（涉及 " + n + " 个应用，重复项保留原分类）");
+                    } else if ("重命名".equals(pick)) {
+                        EditText et = field("新名称（1-12字）", cat, false);
+                        builder().setTitle("重命名「" + cat + "」")
+                                .setView(et)
+                                .setPositiveButton("确定", (d2, w2) -> {
+                                    String nn = et.getText().toString().trim();
+                                    if (!RuleEngine.isValidCategory(nn)) {
+                                        toast("名称需为 1-12 字，且不能是保留标签");
+                                        return;
+                                    }
+                                    prefs.renameCategory(cat, nn, host.getRepo().getRuleEngine(), host.getAllApps());
+                                    host.getRepo().reResolveAllCategories(host.getAllApps());
+                                    host.onDataChanged(true);
+                                    toast("已重命名为：" + nn);
+                                })
+                                .setNegativeButton("取消", null)
+                                .show();
+                    } else if ("合并到其他分类…".equals(pick)) {
+                        List<String> targets = new ArrayList<>(order);
+                        targets.remove(cat);
+                        if (targets.isEmpty()) targets.add(RuleEngine.CAT_OTHER);
+                        builder().setTitle("将「" + cat + "」内应用移至：")
+                                .setItems(targets.toArray(new String[0]), (d2, w2) -> {
+                                    String target = targets.get(w2);
+                                    prefs.deleteOrMergeCategory(cat, target, host.getRepo().getRuleEngine(), host.getAllApps());
+                                    host.getRepo().reResolveAllCategories(host.getAllApps());
+                                    host.onDataChanged(true);
+                                    toast("已合并至：" + target);
+                                })
+                                .setNegativeButton("取消", null)
+                                .show();
+                    } else if ("上移一位".equals(pick)) {
+                        Collections.swap(order, index, index - 1);
+                        prefs.saveCategoryOrder(order);
+                        host.onDataChanged(false);
+                        showCategoryManager();
+                    } else if ("下移一位".equals(pick)) {
+                        Collections.swap(order, index, index + 1);
+                        prefs.saveCategoryOrder(order);
+                        host.onDataChanged(false);
+                        showCategoryManager();
+                    }
+                })
+                .setNegativeButton("返回", (d, w) -> showCategoryManager())
+                .show();
+    }
+
+    interface NameCallback { void onName(String name); }
+
+    private void promptNewCategory(NameCallback cb) {
+        EditText et = field("分类名称（1-12字）", "", false);
+        builder().setTitle("新建分类")
+                .setView(et)
+                .setPositiveButton("确定", (d, w) -> {
+                    String name = RuleEngine.normalizeCategory(et.getText().toString().trim());
+                    if (!RuleEngine.isValidCategory(name)) {
+                        toast("名称需为 1-12 字，且不能叫全部/常用/最近/已隐藏");
+                        return;
+                    }
+                    cb.onName(name);
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    // ---- 5. Custom Local Keyword Rules ----
+    void showCustomRulesDialog() {
+        PrefsStore prefs = host.getPrefs();
+        Map<String, String> rules = new LinkedHashMap<>(prefs.getCustomRules());
+        List<String> keys = new ArrayList<>(rules.keySet());
+        String[] items = new String[keys.size() + 1];
+        for (int i = 0; i < keys.size(); i++) {
+            String k = keys.get(i);
+            items[i] = "「" + k + "」 → " + rules.get(k);
+        }
+        items[keys.size()] = "＋ 新增关键词规则…";
+
+        builder().setTitle("自定义本地规则（高于内置规则）")
+                .setItems(items, (d, which) -> {
+                    if (which == keys.size()) {
+                        LinearLayout box = dialogContainer();
+                        box.addView(subLabel("应用名或包名包含关键词"));
+                        EditText kwEt = field("例如：lab / 实验室 / bank", "", false);
+                        box.addView(kwEt);
+                        box.addView(subLabel("自动归入分类"));
+                        EditText catEt = field("例如：科研工具 / 金融银行", "", false);
+                        box.addView(catEt);
+                        builder().setTitle("新增本地规则")
+                                .setView(box)
+                                .setPositiveButton("添加", (d2, w2) -> {
+                                    String kw = kwEt.getText().toString().trim();
+                                    String cat = RuleEngine.normalizeCategory(catEt.getText().toString().trim());
+                                    if (kw.isEmpty() || !RuleEngine.isValidCategory(cat)) {
+                                        toast("请输入有效关键词和 1-12 字分类名");
+                                        return;
+                                    }
+                                    rules.put(kw, cat);
+                                    prefs.saveCustomRules(rules);
+                                    host.getRepo().reResolveAllCategories(host.getAllApps());
+                                    host.onDataChanged(true);
+                                    toast("已添加规则");
+                                })
+                                .setNegativeButton("取消", null)
+                                .show();
+                    } else {
+                        String rmKey = keys.get(which);
+                        builder().setTitle("删除规则")
+                                .setMessage("确认删除「" + rmKey + " → " + rules.get(rmKey) + "」？")
+                                .setPositiveButton("删除", (d2, w2) -> {
+                                    rules.remove(rmKey);
+                                    prefs.saveCustomRules(rules);
+                                    host.getRepo().reResolveAllCategories(host.getAllApps());
+                                    host.onDataChanged(true);
+                                    toast("已删除");
+                                })
+                                .setNegativeButton("取消", null)
+                                .show();
+                    }
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    // ---- 6. AI Diff Preview & Selective Multi-Tag Apply ----
+    void showAiDiffPreview(Map<String, List<String>> proposed, Map<String, AppItem> appByPkg) {
+        if (!host.isAlive()) return;
+        PrefsStore prefs = host.getPrefs();
+        List<String> existingCats = prefs.getCategoryOrder(host.getRepo().getRuleEngine(), host.getAllApps());
+
+        List<String> pkgs = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
+        Set<String> newCats = new LinkedHashSet<>();
+        int multiCount = 0;
+
+        for (Map.Entry<String, List<String>> e : proposed.entrySet()) {
+            AppItem item = appByPkg.get(e.getKey());
+            if (item == null || item.manualLocked) continue;
+            List<String> nextTags = e.getValue();
+            if (nextTags == null || nextTags.isEmpty()) continue;
+            Set<String> nextSet = new LinkedHashSet<>(nextTags);
+            if (item.tags.equals(nextSet) && item.primaryCategory.equals(nextTags.get(0))) continue;
+            pkgs.add(e.getKey());
+            if (nextSet.size() > 1) multiCount++;
+            boolean hasNew = false;
+            for (String t : nextSet) {
+                if (!existingCats.contains(t)) {
+                    newCats.add(t);
+                    hasNew = true;
+                }
+            }
+            lines.add(item.label + "：" + item.formattedTags() + " → " + String.join(" · ", nextSet)
+                    + (hasNew ? " [新]" : ""));
+        }
+
+        if (pkgs.isEmpty()) {
+            builder().setTitle("AI 分类完成")
+                    .setMessage("AI 认为当前所有待分类应用均已在合适类别中，无需变更。")
+                    .setPositiveButton("知道了", null)
+                    .show();
+            return;
+        }
+
+        ThemeUtils th = host.getThemeUtils();
+        boolean[] selected = new boolean[pkgs.size()];
+        for (int i = 0; i < selected.length; i++) selected[i] = true;
+
+        LinearLayout container = dialogContainer();
+        TextView summary = new TextView(activity);
+        StringBuilder sb = new StringBuilder("共 ").append(pkgs.size()).append(" 项建议变更");
+        if (multiCount > 0) sb.append("（含 ").append(multiCount).append(" 个跨类重复应用）");
+        if (!newCats.isEmpty()) sb.append("\n将新建细分分类：").append(String.join("、", newCats));
+        summary.setText(sb.toString());
+        summary.setTextSize(13);
+        summary.setTextColor(th.colorSub);
+        summary.setPadding(0, 0, 0, th.dp(activity, 8));
+        container.addView(summary);
+
+        CheckBox[] boxes = new CheckBox[pkgs.size()];
+        for (int i = 0; i < pkgs.size(); i++) {
+            CheckBox cb = new CheckBox(activity);
+            cb.setText(lines.get(i));
+            cb.setTextColor(th.colorText);
+            cb.setTextSize(13);
+            cb.setChecked(true);
+            final int idx = i;
+            cb.setOnCheckedChangeListener((b, c) -> selected[idx] = c);
+            boxes[i] = cb;
+            container.addView(cb);
+        }
+
+        ScrollView sv = new ScrollView(activity);
+        sv.addView(container);
+
+        AlertDialog dialog = builder().setTitle("预览 AI 精细分类变更")
+                .setView(sv)
+                .setNeutralButton("全选/反选", null)
+                .setPositiveButton("应用选中", (d, w) -> {
+                    Map<String, List<String>> toApply = new LinkedHashMap<>();
+                    for (int i = 0; i < pkgs.size(); i++) {
+                        if (selected[i]) {
+                            toApply.put(pkgs.get(i), proposed.get(pkgs.get(i)));
+                        }
+                    }
+                    if (toApply.isEmpty()) {
+                        toast("未选中任何变更");
+                        return;
+                    }
+                    prefs.saveAiSnapshot(toApply.keySet());
+                    prefs.batchSetAiTags(toApply);
+                    host.getRepo().reResolveAllCategories(host.getAllApps());
+                    host.onDataChanged(true);
+                    toast("已应用 " + toApply.size() + " 项变更（可在「更多」中撤销）");
+                })
+                .setNegativeButton("放弃", null)
+                .show();
+        // Wire toggle-all without dismissing dialog
+        Button neutral = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (neutral != null) {
+            neutral.setOnClickListener(v -> {
+                boolean anyUnchecked = false;
+                for (boolean b : selected) if (!b) anyUnchecked = true;
+                for (int i = 0; i < boxes.length; i++) {
+                    boxes[i].setChecked(anyUnchecked);
+                }
+            });
+        }
+    }
+
+    // ---- 7. Backup / Restore ----
+    void showBackupDialog() {
+        String[] opts = {
+                "导出配置到 JSON 文件（不含 API Key）",
+                "复制配置 JSON 到剪贴板",
+                "从 JSON 文件导入恢复",
+                "粘贴 JSON 文本恢复"
+        };
+        builder().setTitle("备份与恢复")
+                .setItems(opts, (d, which) -> {
+                    if (which == 0) {
+                        host.requestExportDocument();
+                    } else if (which == 1) {
+                        String json = host.getPrefs().exportBackupJson();
+                        ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("appdrawer_backup", json));
+                            toast("配置 JSON 已复制到剪贴板（不含 API Key）");
+                        }
+                    } else if (which == 2) {
+                        host.requestImportDocument();
+                    } else {
+                        EditText et = field("在此粘贴导出的 JSON", "", false);
+                        et.setSingleLine(false);
+                        et.setMinLines(4);
+                        builder().setTitle("粘贴 JSON 恢复")
+                                .setView(et)
+                                .setPositiveButton("恢复", (d2, w2) -> {
+                                    if (host.getPrefs().importBackupJson(et.getText().toString())) {
+                                        host.getRepo().reResolveAllCategories(host.getAllApps());
+                                        host.onAppearanceChanged();
+                                        toast("已恢复配置");
+                                    } else {
+                                        toast("JSON 格式无效");
+                                    }
+                                })
+                                .setNegativeButton("取消", null)
+                                .show();
+                    }
+                })
+                .setNegativeButton("关闭", null)
+                .show();
+    }
+
+    private boolean isVpnActive() {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) activity.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.Network net = cm.getActiveNetwork();
+            if (net == null) return false;
+            android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(net);
+            return caps != null && caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
+    }
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Never back up encrypted or legacy API keys -->
+    <exclude domain="sharedpref" path="appdrawer_secrets.xml" />
+    <exclude domain="sharedpref" path="appdrawer.xml" />
+</full-backup-content>
