@@ -27,6 +27,7 @@ public class PrefsStore {
     // Keys
     private static final String K_MIGRATED_V2 = "migrated_v2";
     private static final String K_MIGRATED_V211 = "migrated_v211_fixes";
+    private static final String K_MIGRATED_XAI_PROVIDER = "migrated_xai_provider_idx";
     private static final String K_MANUAL_PKGS = "manual_pkgs";
     private static final String K_PINNED_PKGS = "pinned_pkgs";
     private static final String K_HIDDEN_PKGS = "hidden_pkgs";
@@ -109,6 +110,19 @@ public class PrefsStore {
         this.prefs = ctx.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         this.secrets = new SecretStore(ctx);
         migrateFromV13();
+        migrateAiProviderIndexForGrok();
+    }
+
+    private void migrateAiProviderIndexForGrok() {
+        if (prefs.getBoolean(K_MIGRATED_XAI_PROVIDER, false)) return;
+        SharedPreferences.Editor ed = prefs.edit();
+        if (prefs.getInt(K_AI_PROVIDER, 0) == 6) {
+            String savedBase = prefs.getString(K_AI_BASE, "").trim();
+            if (!AiClient.isXaiEndpoint(savedBase)) {
+                ed.putInt(K_AI_PROVIDER, 7);
+            }
+        }
+        ed.putBoolean(K_MIGRATED_XAI_PROVIDER, true).apply();
     }
 
     private void migrateFromV13() {
@@ -875,7 +889,14 @@ public class PrefsStore {
                 if (s.has(K_EDGE_HEIGHT_DP)) ed.putInt(K_EDGE_HEIGHT_DP, clamp(s.optInt(K_EDGE_HEIGHT_DP), 36, 200));
                 if (s.has(K_EDGE_WIDTH_DP)) ed.putInt(K_EDGE_WIDTH_DP, clamp(s.optInt(K_EDGE_WIDTH_DP), 2, 20));
                 if (s.has(K_EDGE_COLOR)) ed.putInt(K_EDGE_COLOR, clamp(s.optInt(K_EDGE_COLOR), 0, 4));
-                if (s.has(K_AI_PROVIDER)) ed.putInt(K_AI_PROVIDER, s.optInt(K_AI_PROVIDER));
+                if (s.has(K_AI_PROVIDER)) {
+                    int importedProvider = s.optInt(K_AI_PROVIDER);
+                    String importedBase = s.optString(K_AI_BASE, "");
+                    if (importedProvider == 6 && !AiClient.isXaiEndpoint(importedBase)) {
+                        importedProvider = 7;
+                    }
+                    ed.putInt(K_AI_PROVIDER, clamp(importedProvider, 0, AiClient.PROVIDER_NAMES.length - 1));
+                }
                 if (s.has(K_AI_BASE)) ed.putString(K_AI_BASE, s.optString(K_AI_BASE));
                 if (s.has(K_AI_MODEL)) ed.putString(K_AI_MODEL, s.optString(K_AI_MODEL));
                 if (s.has(K_AI_INSTRUCTION)) ed.putString(K_AI_INSTRUCTION, s.optString(K_AI_INSTRUCTION));

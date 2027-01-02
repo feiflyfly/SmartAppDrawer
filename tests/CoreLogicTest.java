@@ -336,6 +336,36 @@ public class CoreLogicTest {
         check("飞书 -> [办公学习, 社交聊天]",
                 feishuTags.equals(Arrays.asList("办公学习", "社交聊天")), feishuTags.toString());
 
+        System.out.println("=== xAI Grok Preset Tests ===");
+        check("8 AI provider arrays stay aligned",
+                AiClient.PROVIDER_NAMES.length == 8
+                        && AiClient.PROVIDER_BASES.length == 8
+                        && AiClient.PROVIDER_MODELS.length == 8,
+                AiClient.PROVIDER_NAMES.length + "/" + AiClient.PROVIDER_BASES.length + "/" + AiClient.PROVIDER_MODELS.length);
+        check("xAI Grok preset at index 6 with HTTPS base and grok-4.3",
+                "xAI Grok".equals(AiClient.PROVIDER_NAMES[6])
+                        && "https://api.x.ai/v1".equals(AiClient.PROVIDER_BASES[6])
+                        && AiClient.PROVIDER_BASES[6].startsWith("https://")
+                        && "grok-4.3".equals(AiClient.PROVIDER_MODELS[6]),
+                AiClient.PROVIDER_NAMES[6] + " | " + AiClient.PROVIDER_BASES[6] + " | " + AiClient.PROVIDER_MODELS[6]);
+        check("Custom OpenAI-compatible remains last at index 7",
+                "自定义 OpenAI 兼容".equals(AiClient.PROVIDER_NAMES[7])
+                        && AiClient.PROVIDER_BASES[7].isEmpty()
+                        && AiClient.PROVIDER_MODELS[7].isEmpty(),
+                AiClient.PROVIDER_NAMES[7]);
+        check("xAI buildChatUrl avoids /v1/v1 and handles trailing slash",
+                "https://api.x.ai/v1/chat/completions".equals(AiClient.buildChatUrl("https://api.x.ai/v1"))
+                        && "https://api.x.ai/v1/chat/completions".equals(AiClient.buildChatUrl("https://api.x.ai/v1/"))
+                        && !AiClient.buildChatUrl("https://api.x.ai/v1").contains("/v1/v1"),
+                AiClient.buildChatUrl("https://api.x.ai/v1"));
+        check("xAI endpoint detection distinguishes xAI from Groq/DeepSeek/Gemini",
+                AiClient.isXaiEndpoint("https://api.x.ai/v1")
+                        && !AiClient.isXaiEndpoint("https://api.groq.com/openai/v1")
+                        && !AiClient.isXaiEndpoint("https://api.deepseek.com/v1")
+                        && !AiClient.isGeminiOpenAiEndpoint("https://api.x.ai/v1")
+                        && AiClient.preferredReasoningEffort("https://api.x.ai/v1", "grok-4.3") == null,
+                "xAI endpoint detection mismatch");
+
         System.out.println("\nTOTAL: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

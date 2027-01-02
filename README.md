@@ -53,7 +53,7 @@
 
 ## 已支持的 AI 模型
 
-内置 7 组开箱即用预设（均走标准 OpenAI 兼容协议，流式 SSE 输出 + 自动降级与四段连接诊断）：
+内置 8 组开箱即用预设（均走标准 OpenAI 兼容协议，流式 SSE 输出 + 自动降级与四段连接诊断）：
 
 <p align="center">
   <img src="https://img.shields.io/badge/Gemini-gemini--3.1--flash--lite-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini" />
@@ -62,6 +62,7 @@
   <img src="https://img.shields.io/badge/%E7%A1%85%E5%9F%BA%E6%B5%81%E5%8A%A8-SiliconFlow-10B981?style=for-the-badge" alt="硅基流动 SiliconFlow" />
   <img src="https://img.shields.io/badge/%E9%AD%94%E6%90%AD-ModelScope-6366F1?style=for-the-badge" alt="魔搭 ModelScope" />
   <img src="https://img.shields.io/badge/Ollama-%E6%9C%AC%E5%9C%B0%E5%85%8D%20Key-111827?style=for-the-badge&logo=ollama&logoColor=white" alt="Ollama 本地免 Key" />
+  <img src="https://img.shields.io/badge/xAI%20Grok-grok--4.3-000000?style=for-the-badge&logo=x&logoColor=white" alt="xAI Grok" />
   <img src="https://img.shields.io/badge/%E8%87%AA%E5%AE%9A%E4%B9%89-OpenAI%20%E5%85%BC%E5%AE%B9%E6%8E%A5%E5%8F%A3-059669?style=for-the-badge&logo=openai&logoColor=white" alt="OpenAI 兼容接口" />
 </p>
 
@@ -73,7 +74,8 @@
 | **硅基流动 SiliconFlow** | `Qwen/Qwen2.5-7B-Instruct` | 低延迟国内高速托管 |
 | **魔搭 ModelScope** | `Qwen/Qwen2.5-7B-Instruct` | 开发者社区免费额度友好 |
 | **本地 Ollama（免 Key）** | `qwen2.5:7b` | 直连 `http://127.0.0.1:11434/v1`，完全离线无外网上传 |
-| **自定义 OpenAI 兼容** | 按需填写 | 支持 OpenAI、OpenRouter、Groq、vLLM、LM Studio 等任意兼容服务 |
+| **xAI Grok** | `grok-4.3` | 端点 `https://api.x.ai/v1`，在 [console.x.ai](https://console.x.ai/) 申请 Key（需账户 API 额度，**非 Groq**） |
+| **自定义 OpenAI 兼容** | 按需填写 | 支持 OpenAI、OpenRouter、**Groq**、vLLM、LM Studio 等任意兼容服务 |
 
 ## 核心特性
 
@@ -137,7 +139,7 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 
 - 构建脚本不会内置任何默认密码；若 `keystore/appdrawer-release.jks` 不存在，将自动生成一份本地签名文件（**切勿提交 `.jks` 文件到 Git 仓库**）。
 - 构建产物位于 `dist/智能分类抽屉-v2.6.8.apk`（`232 KB`）。
-- 核心逻辑单元测试：`tests/CoreLogicTest.java`（需配合 `org.json` 运行，涵盖 `RuleEngine`、`PinyinHelper` 与 `AiClient`，详见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
+- 核心逻辑单元测试：`tests/CoreLogicTest.java`（需配合 `org.json` 运行，涵盖 `RuleEngine`、`PinyinHelper` 与 `AiClient`，当前 **78 项**用例全部通过，详见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
 
 ### 为什么不用 Gradle？
 

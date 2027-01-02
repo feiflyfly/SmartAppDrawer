@@ -47,6 +47,7 @@ public class AiClient {
             "硅基流动 SiliconFlow",
             "魔搭 ModelScope",
             "本地 Ollama (免Key)",
+            "xAI Grok",
             "自定义 OpenAI 兼容"
     };
     public static final String[] PROVIDER_BASES = {
@@ -56,6 +57,7 @@ public class AiClient {
             "https://api.siliconflow.cn/v1",
             "https://api-inference.modelscope.cn/v1",
             "http://127.0.0.1:11434/v1",
+            "https://api.x.ai/v1",
             ""
     };
     public static final String[] PROVIDER_MODELS = {
@@ -65,6 +67,7 @@ public class AiClient {
             "Qwen/Qwen2.5-7B-Instruct",
             "Qwen/Qwen2.5-7B-Instruct",
             "qwen2.5:7b",
+            "grok-4.3",
             ""
     };
 
@@ -103,6 +106,12 @@ public class AiClient {
 
     public static boolean isGeminiOpenAiEndpoint(String baseUrl) {
         return baseUrl != null && baseUrl.toLowerCase(Locale.ROOT).contains("generativelanguage.googleapis.com");
+    }
+
+    public static boolean isXaiEndpoint(String baseUrl) {
+        if (baseUrl == null) return false;
+        String lower = baseUrl.toLowerCase(Locale.ROOT);
+        return lower.contains("api.x.ai") || lower.contains("api.grok.com");
     }
 
     public static boolean shouldRetryOnException(Throwable t) {
@@ -422,6 +431,9 @@ public class AiClient {
     private String endpointHint(String baseUrl) {
         if (isGeminiOpenAiEndpoint(baseUrl)) {
             return "若在国内网络环境，请检查代理是否覆盖本应用，或改用 DeepSeek / 通义千问 / 硅基流动。";
+        }
+        if (isXaiEndpoint(baseUrl)) {
+            return "请确认网络代理可访问 api.x.ai，并检查 console.x.ai 账户额度与 API Key 是否有效。";
         }
         if (baseUrl != null && (baseUrl.contains("127.0.0.1") || baseUrl.contains("localhost"))) {
             return "请确认本地 Ollama 服务已启动。";

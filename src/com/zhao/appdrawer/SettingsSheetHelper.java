@@ -784,7 +784,7 @@ final class SettingsSheetHelper {
                     firstSelect[0] = false;
                     return;
                 }
-                if (pos < AiClient.PROVIDER_NAMES.length - 1) {
+                if (!AiClient.PROVIDER_BASES[pos].isEmpty() || !AiClient.PROVIDER_MODELS[pos].isEmpty()) {
                     baseEt.setText(AiClient.PROVIDER_BASES[pos]);
                     modelEt.setText(AiClient.PROVIDER_MODELS[pos]);
                 }

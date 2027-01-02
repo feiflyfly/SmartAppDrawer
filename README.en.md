@@ -23,6 +23,15 @@
   <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8"><strong>⬇️ Download APK v2.6.8 (232 KB, free &amp; open source)</strong></a>
 </p>
 
+| APK Size | Dependencies | Unit Tests | Offline Categories | AI Providers |
+| :---: | :---: | :---: | :---: | :---: |
+| **232 KB** | **0** | **78 passing** | **28** (99 exceptions · 724 tokens) | **8 presets** |
+
+- **No Gradle, no bloat**: built directly via `build.sh` (`aapt2` → `javac` → `d8` → `zipalign` → `apksigner`) with JDK 11 and Android SDK (API 26–35).
+- **Offline-first dual engine**: instant on-device classification via `assets/default_rules.json`, plus optional BYOK / local Ollama streaming 3-way concurrent AI.
+- **Hardware-backed key safety**: API keys encrypted with Android Keystore (`AES-256-GCM`), excluded from cloud backups and JSON exports; zero telemetry.
+- **120Hz opaque wallpaper engine**: permission-free offline StackBlur & pure-transparent modes that eliminate cross-window blur ghosting on custom ROMs.
+
 ---
 
 ## Why you need it
@@ -52,7 +61,7 @@
 
 ## Supported AI providers
 
-7 built-in presets, all over the standard OpenAI-compatible protocol with streaming SSE, automatic fallback and 4-stage connection diagnostics:
+8 built-in presets, all over the standard OpenAI-compatible protocol with streaming SSE, automatic fallback and 4-stage connection diagnostics:
 
 | Preset | Default model | Notes |
 | :--- | :--- | :--- |
@@ -62,7 +71,8 @@
 | **SiliconFlow** | `Qwen/Qwen2.5-7B-Instruct` | Low-latency hosting |
 | **ModelScope** | `Qwen/Qwen2.5-7B-Instruct` | Developer community, free-tier friendly |
 | **Local Ollama (no key)** | `qwen2.5:7b` | Direct to `http://127.0.0.1:11434/v1`, fully offline |
-| **Custom OpenAI-compatible** | Your choice | OpenAI, OpenRouter, Groq, vLLM, LM Studio, any compatible service |
+| **xAI Grok** | `grok-4.3` | Endpoint `https://api.x.ai/v1`, key from [console.x.ai](https://console.x.ai/) (API credits required; **not Groq**) |
+| **Custom OpenAI-compatible** | Your choice | OpenAI, OpenRouter, **Groq**, vLLM, LM Studio, any compatible service |
 
 ## Core features
 
