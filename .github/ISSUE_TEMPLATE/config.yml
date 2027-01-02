@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 图文使用教程（快速上手 / 免费领 Key / 防后台误杀）
+    url: https://github.com/feiflyfly/SmartAppDrawer/blob/main/docs/USER_GUIDE.md
+    about: 常见配置问题与 4 张速查图卡
+  - name: 隐私政策与数据边界
+    url: https://github.com/feiflyfly/SmartAppDrawer/blob/main/PRIVACY.md
+    about: 查看完整权限清单、联网字段与 Keystore 加密说明
+  - name: 贡献指南（规则 PR 与本地验证）
+    url: https://github.com/feiflyfly/SmartAppDrawer/blob/main/CONTRIBUTING.md
+    about: 提交 offline rules PR 或代码改进前必读

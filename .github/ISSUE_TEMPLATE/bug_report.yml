@@ -1,0 +1,81 @@
+name: Bug 反馈 / ROM 兼容性报告
+description: 反馈闪屏、残影、崩溃、悬浮窗被杀或不同 ROM 下的兼容问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前可先查看 [图文教程](https://github.com/feiflyfly/SmartAppDrawer/blob/main/docs/USER_GUIDE.md) 与 [隐私政策](https://github.com/feiflyfly/SmartAppDrawer/blob/main/PRIVACY.md)。
+        **请勿粘贴真实 API Key 或个人隐私截图。**
+
+  - type: input
+    id: app_version
+    attributes:
+      label: 应用版本
+      description: 可在「设置」标题旁徽章或系统应用信息中查看
+      placeholder: 例如 v2.6.8 (versionCode 39)
+    validations:
+      required: true
+
+  - type: input
+    id: device_rom
+    attributes:
+      label: 机型 / Android 版本 / ROM 版本
+      placeholder: 例如 一加 15T / Android 16 / ColorOS 16
+    validations:
+      required: true
+
+  - type: dropdown
+    id: bg_preset
+    attributes:
+      label: 当前外观预设
+      options:
+        - 锤子宫格（默认）
+        - 壁纸透视（本地壁纸）
+        - 壁纸透视（系统实时壁纸）
+        - 纯透壁纸（本地壁纸）
+        - 纯透壁纸（系统实时壁纸）
+        - 极简纯净
+        - 自定义 / 与背景无关
+    validations:
+      required: true
+
+  - type: dropdown
+    id: issue_area
+    attributes:
+      label: 问题分类
+      options:
+        - 壁纸模糊 / 纯透 / 残影 / 闪屏
+        - 边缘侧滑把手 / 后台保活
+        - AI 分类 / 连接诊断
+        - 离线规则 / 分类标签
+        - 图标包 / 外观 / 主题
+        - 安装升级 / 闪退 / 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开设置选择……
+        2. 从桌面点击图标热启动 / 冷启动 / 快速滑动……
+        3. 出现……
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果 vs 实际结果
+      placeholder: 描述你期望看到的效果与实际发生的情况
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 截图、录屏或诊断信息（可选）
+      description: 若为 AI 连接问题，可粘贴「测试连接」四段诊断文本（请确认不含 API Key）

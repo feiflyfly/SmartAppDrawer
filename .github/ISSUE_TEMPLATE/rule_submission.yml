@@ -1,0 +1,45 @@
+name: 离线分类规则投稿 / 纠错
+description: 提交未识别或误分类的应用，帮助完善 assets/default_rules.json（免 Key 离线词典）
+title: "[规则补充] 应用名 → 期望分类"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        你也可以在应用内长按修改分类后，点「⋯ 更多工具 → 贡献我的分类规则」自动生成预填链接。
+        规则规范见 [CONTRIBUTING.md](https://github.com/feiflyfly/SmartAppDrawer/blob/main/CONTRIBUTING.md)。
+
+  - type: input
+    id: app_name
+    attributes:
+      label: 应用名称
+      placeholder: 例如：瑞幸咖啡
+    validations:
+      required: true
+
+  - type: input
+    id: package_name
+    attributes:
+      label: 应用包名（强烈推荐，可精准匹配不误伤）
+      description: 在抽屉内长按应用 → 应用详情，或在「贡献我的分类规则」中可查看
+      placeholder: 例如：com.lucky.luckyclient
+
+  - type: input
+    id: current_cat
+    attributes:
+      label: 当前分类（如有）
+      placeholder: 例如：其他 / 工具
+
+  - type: input
+    id: expected_tags
+    attributes:
+      label: 期望分类（支持 1～3 个多标签，优先复用已有 2–4 字分类名）
+      placeholder: 例如：餐饮美食, 外卖
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 补充说明或 JSON 参考片段（可选）
+      placeholder: 简述应用主要用途，或粘贴应用内复制的 exceptions JSON 片段
