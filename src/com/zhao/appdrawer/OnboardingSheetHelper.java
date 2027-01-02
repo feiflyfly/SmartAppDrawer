@@ -77,80 +77,95 @@ final class OnboardingSheetHelper {
         final int cGreen = th.night ? Color.parseColor("#86EFAC") : Color.parseColor("#16A34A");
         final int cAmber = th.night ? Color.parseColor("#FDBA74") : Color.parseColor("#EA580C");
 
+        final boolean zh = I18n.isZh(activity);
         final StepData[] steps = {
                 new StepData(
                         R.drawable.ic_cat_all,
                         cBlue,
-                        "免 Key 秒分类 · 更细更省心",
-                        "专为强迫症懒人打造的极轻量应用抽屉",
+                        zh ? "免 Key 秒分类 · 更细更省心" : "Instant Offline Sort · No Key Needed",
+                        zh ? "专为强迫症懒人打造的极轻量应用抽屉" : "An ultra-light smart app drawer built for zero clutter",
                         new CardItem[]{
                                 new CardItem(R.drawable.ic_cat_tool, cBlue,
-                                        "内置离线规则词典",
-                                        "自带 " + eng.getCategoryCount() + " 个细分分类、"
+                                        zh ? "内置离线规则词典" : "Built-in Offline Dictionary",
+                                        zh ? ("自带 " + eng.getCategoryCount() + " 个细分分类、"
                                                 + eng.getExceptionCount() + " 条特例、"
-                                                + eng.getTokenCount() + " 条规则，断网也能秒归类。"),
+                                                + eng.getTokenCount() + " 条规则，断网也能秒归类。")
+                                           : ("Ships with " + eng.getCategoryCount() + " categories, "
+                                                + eng.getExceptionCount() + " exceptions, and "
+                                                + eng.getTokenCount() + " rules — works completely offline.")),
                                 new CardItem(R.drawable.ic_cat_all, cPurple,
-                                        "一应用多标签（•• 标记）",
-                                        "同一应用可同时归入多个细分栏；长按右侧标签可快速删改/合并，长按图标可手改标签或置顶。"),
+                                        zh ? "一应用多标签（•• 标记）" : "One App, Multiple Labels (••)",
+                                        zh ? "同一应用可同时归入多个细分栏；长按右侧标签可快速删改/合并，长按图标可手改标签或置顶。"
+                                           : "Assign cross-purpose apps to multiple categories. Long-press a tab to edit/merge, or long-press an icon to customize tags or pin."),
                                 new CardItem(R.drawable.ic_search, cGreen,
-                                        "全局搜 + 回车直启",
-                                        "支持中文、全拼与首字母（如 zfb），按输入法回车键直接打开首个匹配应用。")
+                                        zh ? "全局搜 + 回车直启" : "Global Search · Enter to Launch",
+                                        zh ? "支持中文、全拼与首字母（如 zfb），按输入法回车键直接打开首个匹配应用。"
+                                           : "Search across all apps by name, full pinyin, or initials (e.g. zfb). Press Enter to launch the top match.")
                         },
                         null, 0
                 ),
                 new StepData(
                         R.drawable.ic_cat_photo,
                         cPurple,
-                        "选一次壁纸 · 全预设通用",
-                        "锤子宫格 / 壁纸透视 / 纯透壁纸 / 极简纯净随心切",
+                        zh ? "选一次壁纸 · 全预设通用" : "Pick Once · Works Across Presets",
+                        zh ? "锤子宫格 / 壁纸透视 / 纯透壁纸 / 极简纯净随心切" : "Switch between Smartisan Grid, Frosted, Transparent, and Minimal",
                         new CardItem[]{
                                 new CardItem(R.drawable.ic_cat_photo, cPurple,
-                                        "零重选 · 自动复用",
-                                        "选一次本地图片后，在「壁纸透视（模糊）」与「纯透壁纸（原图无蒙版）」间切换自动复用，无需重选。"),
+                                        zh ? "零重选 · 自动复用" : "Zero Re-picking",
+                                        zh ? "选一次本地图片后，在「壁纸透视（模糊）」与「纯透壁纸（原图无蒙版）」间切换自动复用，无需重选。"
+                                           : "Pick one local image and switch seamlessly between Frosted Blur and Pure Transparent without picking again."),
                                 new CardItem(R.drawable.ic_cat_common, cGreen,
-                                        "120Hz 零残影零黑底",
-                                        "本地壁纸走实心渲染，彻底告别 ColorOS 等机型上的桌面残影、白底闪烁与模糊失效。"),
+                                        zh ? "120Hz 零残影零黑底" : "120Hz Ghost-Free Rendering",
+                                        zh ? "本地壁纸走实心渲染，彻底告别 ColorOS 等机型上的桌面残影、白底闪烁与模糊失效。"
+                                           : "Opaque local wallpaper rendering eliminates launcher ghosting, white flashes, and broken blur on custom ROMs."),
                                 new CardItem(R.drawable.ic_settings, cBlue,
-                                        "高度个性化",
-                                        "支持第三方图标包、格子透明度、隐藏应用名与分类数量，以及深浅色跟随系统。")
+                                        zh ? "高度个性化" : "Deep Customization",
+                                        zh ? "支持第三方图标包、格子透明度、隐藏应用名与分类数量，以及深浅色跟随系统。"
+                                           : "Supports third-party icon packs, tile opacity, hiding labels/counts, and system light/dark mode.")
                         },
-                        hasCustomWall ? "更换本地壁纸" : "先选一张本地壁纸（推荐）", 1
+                        hasCustomWall ? (zh ? "更换本地壁纸" : "Change Local Wallpaper") : (zh ? "先选一张本地壁纸（推荐）" : "Pick a Local Wallpaper (Recommended)"), 1
                 ),
                 new StepData(
                         R.drawable.ic_tile_drawer,
                         cGreen,
-                        "单手侧滑 · 随时呼出",
-                        "不用退回桌面翻屏，在任意应用里一滑即开",
+                        zh ? "单手侧滑 · 随时呼出" : "One-Hand Edge Swipe",
+                        zh ? "不用退回桌面翻屏，在任意应用里一滑即开" : "Open the drawer from any screen without returning home",
                         new CardItem[]{
                                 new CardItem(R.drawable.ic_tile_drawer, cGreen,
-                                        "边缘侧滑把手",
-                                        "舒适的单手握持位置，可调透明度、宽窄与配色；开启时建议顺手点击「防后台误杀」。"),
+                                        zh ? "边缘侧滑把手" : "Floating Edge Handle",
+                                        zh ? "舒适的单手握持位置，可调透明度、宽窄与配色；开启时建议顺手点击「防后台误杀」。"
+                                           : "Ergonomic thumb-arc position with adjustable opacity, size, and color. Allow unrestricted battery to keep it alive."),
                                 new CardItem(R.drawable.ic_cat_all, cBlue,
-                                        "零后台替代入口",
-                                        "可在下拉控制中心添加「智能抽屉」磁贴，或在桌面放置可滚动分类小组件。"),
+                                        zh ? "零后台替代入口" : "Zero-Background Shortcuts",
+                                        zh ? "可在下拉控制中心添加「智能抽屉」磁贴，或在桌面放置可滚动分类小组件。"
+                                           : "Add the Smart Drawer Quick Settings tile or place a scrollable category folder widget on your home screen."),
                                 new CardItem(R.drawable.ic_cat_recent, cAmber,
-                                        "常用 / 最近更精准",
-                                        "在「设置」授予使用情况访问权限后，高频使用和最近打开的应用会自动排在前面。")
+                                        zh ? "常用 / 最近更精准" : "Smarter Frequent & Recent",
+                                        zh ? "在「设置」授予使用情况访问权限后，高频使用和最近打开的应用会自动排在前面。"
+                                           : "Grant optional Usage Access in Settings so frequently and recently used apps rank naturally at the top.")
                         },
-                        "打开设置配置把手与权限", 2
+                        zh ? "打开设置配置把手与权限" : "Open Settings for Handle & Permissions", 2
                 ),
                 new StepData(
                         R.drawable.ic_sparkle,
                         cAmber,
-                        "可选 AI 分类 · 一键领 Key",
-                        "默认本地秒分；需要更细致时再按需手动触发",
+                        zh ? "可选 AI 分类 · 一键领 Key" : "Optional AI Sort · BYOK",
+                        zh ? "默认本地秒分；需要更细致时再按需手动触发" : "Offline rules handle daily sorting; trigger AI manually anytime",
                         new CardItem[]{
                                 new CardItem(R.drawable.ic_cat_ai, cAmber,
-                                        "1 分钟免费领 Key 指南",
-                                        "内置硅基流动 / 魔搭 / Gemini 等常用预设，没填 Key 也能点顶部「✦ AI 分类」看图文步骤。"),
+                                        zh ? "1 分钟免费领 Key 指南" : "8 Built-in AI Presets",
+                                        zh ? "内置硅基流动 / 魔搭 / Gemini / xAI Grok 等预设，没填 Key 也能点顶部「✦ AI 分类」看图文步骤。"
+                                           : "Includes Gemini, DeepSeek, Qwen, SiliconFlow, ModelScope, xAI Grok, and local Ollama (no key). Tap AI Sort for guides."),
                                 new CardItem(R.drawable.ic_cat_common, cGreen,
-                                        "完全可控 · 可撤销",
-                                        "默认纯手动点击触发，零后台流量；支持仅对新应用增量分类，并支持一键撤销恢复。"),
+                                        zh ? "完全可控 · 可撤销" : "Manual-Only & Reversible",
+                                        zh ? "默认纯手动点击触发，零后台流量；支持仅对新应用增量分类，并支持一键撤销恢复。"
+                                           : "Zero background traffic. Supports incremental sorting for new apps and one-tap undo rollback."),
                                 new CardItem(R.drawable.ic_cat_read, cBlue,
-                                        "随时回看教程",
-                                        "之后在「⋯ 更多 → 使用教程」可随时重看本引导，或打开含高清图卡的在线文档。")
+                                        zh ? "随时回看教程" : "Replay Anytime",
+                                        zh ? "之后在「⋯ 更多 → 使用教程」可随时重看本引导，或打开含高清图卡的在线文档。"
+                                           : "Revisit this guide anytime under More Tools → User Guide, or open the online illustrated guide.")
                         },
-                        "查看在线图文教程", 3
+                        zh ? "查看在线图文教程" : "Open Online Guide", 3
                 )
         };
 
@@ -193,7 +208,7 @@ final class OnboardingSheetHelper {
         topBar.addView(topSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
 
         final TextView skipBtn = new TextView(activity);
-        skipBtn.setText(replay ? "关闭" : "跳过");
+        skipBtn.setText(replay ? (zh ? "关闭" : "Close") : (zh ? "跳过" : "Skip"));
         skipBtn.setTextSize(13f);
         skipBtn.setTextColor(th.colorSub);
         skipBtn.setPadding(th.dp(activity, 10), th.dp(activity, 6), th.dp(activity, 10), th.dp(activity, 6));
@@ -239,7 +254,7 @@ final class OnboardingSheetHelper {
         footer.setBackgroundColor(th.night ? Color.parseColor("#181E2A") : Color.WHITE);
 
         final TextView prevBtn = new TextView(activity);
-        prevBtn.setText("上一步");
+        prevBtn.setText(zh ? "上一步" : "Back");
         prevBtn.setTextSize(14f);
         prevBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         prevBtn.setTextColor(th.colorText);
@@ -423,7 +438,7 @@ final class OnboardingSheetHelper {
 
             // Footer button states
             prevBtn.setVisibility(idx == 0 ? View.GONE : View.VISIBLE);
-            nextBtn.setText(idx < steps.length - 1 ? "下一步" : "开始使用");
+            nextBtn.setText(idx < steps.length - 1 ? (zh ? "下一步" : "Next") : (zh ? "开始使用" : "Get Started"));
             skipBtn.setVisibility(idx == steps.length - 1 && !replay ? View.INVISIBLE : View.VISIBLE);
             scroll.scrollTo(0, 0);
 

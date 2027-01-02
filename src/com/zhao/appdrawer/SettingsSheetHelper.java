@@ -56,6 +56,7 @@ final class SettingsSheetHelper {
         final ThemeUtils th = host.getThemeUtils();
         final PrefsStore prefs = host.getPrefs();
         final AppRepository repo = host.getRepo();
+        final boolean zh = I18n.isZh(activity);
         final String ver = getVersionName(activity);
 
         final Dialog dialog = new Dialog(activity);
@@ -92,7 +93,7 @@ final class SettingsSheetHelper {
         header.setPadding(th.dp(activity, 18), th.dp(activity, 4), th.dp(activity, 14), th.dp(activity, 10));
 
         TextView title = new TextView(activity);
-        title.setText("设置");
+        title.setText(zh ? "设置" : "Settings");
         title.setTextSize(20);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         title.setTextColor(th.colorText);
@@ -141,7 +142,7 @@ final class SettingsSheetHelper {
         swLp.bottomMargin = th.dp(activity, 10);
         sheet.addView(segWrap, swLp);
 
-        String[] tabNames = {"外观", "规则", "把手", "AI"};
+        String[] tabNames = zh ? new String[]{"外观", "规则", "把手", "AI"} : new String[]{"Look", "Rules", "Handle", "AI"};
         TextView[] tabBtns = new TextView[tabNames.length];
         LinearLayout[] tabPages = new LinearLayout[tabNames.length];
 
@@ -184,8 +185,8 @@ final class SettingsSheetHelper {
         LinearLayout pLook = tabPages[0];
 
         // Card 1: Presets & Theme
-        LinearLayout presetCard = cardGroup(activity, th, "快捷挡位与主题");
-        TextView presetStatus = subText(activity, th, "当前挡位：锤子宫格 · 默认推荐");
+        LinearLayout presetCard = cardGroup(activity, th, zh ? "快捷挡位与主题" : "Presets & Theme");
+        TextView presetStatus = subText(activity, th, zh ? "当前挡位：锤子宫格 · 默认推荐" : "Preset: Smartisan Grid (Default)");
         presetCard.addView(presetStatus);
 
         LinearLayout presetRow = new LinearLayout(activity);
@@ -196,27 +197,27 @@ final class SettingsSheetHelper {
         prLp.bottomMargin = th.dp(activity, 10);
         presetCard.addView(presetRow, prLp);
 
-        TextView pBest = presetChip(activity, th, "锤子宫格");
-        TextView pWall = presetChip(activity, th, "壁纸透视");
-        TextView pPure = presetChip(activity, th, "纯透壁纸");
-        TextView pFlat = presetChip(activity, th, "极简纯净");
+        TextView pBest = presetChip(activity, th, zh ? "锤子宫格" : "Grid");
+        TextView pWall = presetChip(activity, th, zh ? "壁纸透视" : "Frosted");
+        TextView pPure = presetChip(activity, th, zh ? "纯透壁纸" : "Clear");
+        TextView pFlat = presetChip(activity, th, zh ? "极简纯净" : "Minimal");
         presetRow.addView(pBest, chipLp(activity, th, true));
         presetRow.addView(pWall, chipLp(activity, th, true));
         presetRow.addView(pPure, chipLp(activity, th, true));
         presetRow.addView(pFlat, chipLp(activity, th, false));
 
-        presetCard.addView(fieldLabel(activity, th, "浅色 / 深色模式"));
+        presetCard.addView(fieldLabel(activity, th, zh ? "浅色 / 深色模式" : "Appearance Mode"));
         Spinner themeSpinner = styledSpinner(activity, th, new String[]{
-                "跟随系统（自动切换）", "始终浅色模式", "始终深色模式"});
+                zh ? "跟随系统（自动切换）" : "Follow system", zh ? "始终浅色模式" : "Always light", zh ? "始终深色模式" : "Always dark"});
         themeSpinner.setSelection(prefs.getThemeMode());
         presetCard.addView(themeSpinner);
         pLook.addView(presetCard);
 
         // Card 2: Grid & Smartisan tiles
-        LinearLayout gridCard = cardGroup(activity, th, "宫格卡片与图标");
-        gridCard.addView(fieldLabel(activity, th, "应用网格样式"));
+        LinearLayout gridCard = cardGroup(activity, th, zh ? "宫格卡片与图标" : "Grid & Icons");
+        gridCard.addView(fieldLabel(activity, th, zh ? "应用网格样式" : "Card Style"));
         Spinner appCardStyleSpinner = styledSpinner(activity, th, new String[]{
-                "锤子宫格（默认，无缝细线透视）", "圆角微卡（10dp 独立小卡片）"});
+                zh ? "锤子宫格（默认，无缝细线透视）" : "Smartisan Grid (default, hairline)", zh ? "圆角微卡（10dp 独立小卡片）" : "Rounded micro-cards (10dp)"});
         appCardStyleSpinner.setSelection(prefs.getAppCardStyle());
         gridCard.addView(appCardStyleSpinner);
 
@@ -224,12 +225,12 @@ final class SettingsSheetHelper {
         SeekBar appCardAlphaBar = new SeekBar(activity);
         appCardAlphaBar.setMax(100);
         appCardAlphaBar.setProgress(prefs.getAppCardAlpha());
-        gridCard.addView(sliderHeader(activity, th, "格子不透明度（纯透 ↔ 磨砂 ↔ 实心）", appCardAlphaVal));
+        gridCard.addView(sliderHeader(activity, th, zh ? "格子不透明度（纯透 ↔ 磨砂 ↔ 实心）" : "Tile opacity (clear ↔ glass ↔ solid)", appCardAlphaVal));
         gridCard.addView(appCardAlphaBar);
 
-        gridCard.addView(fieldLabel(activity, th, "网格列数"));
+        gridCard.addView(fieldLabel(activity, th, zh ? "网格列数" : "Grid Columns"));
         Spinner colsSpinner = styledSpinner(activity, th, new String[]{
-                "自动适配（手机 / 折叠屏 / 平板）", "3 列", "4 列", "5 列", "6 列"});
+                zh ? "自动适配（手机 / 折叠屏 / 平板）" : "Auto (phone / fold / tablet)", zh ? "3 列" : "3 cols", zh ? "4 列" : "4 cols", zh ? "5 列" : "5 cols", zh ? "6 列" : "6 cols"});
         int savedCols = prefs.getGridCols();
         colsSpinner.setSelection(savedCols >= 3 && savedCols <= 6 ? savedCols - 2 : 0);
         gridCard.addView(colsSpinner);
@@ -238,7 +239,7 @@ final class SettingsSheetHelper {
         final List<String> packPkgs = new ArrayList<>();
         final List<String> packLabels = new ArrayList<>();
         packPkgs.add("");
-        packLabels.add("系统默认（优先读取桌面图标）");
+        packLabels.add(zh ? "系统默认（优先读取桌面图标）" : "System default (prefer launcher icons)");
         String curPack = prefs.getAppIconPack();
         int curPackIdx = 0;
         for (IconPackHelper.IconPackInfo info : installedPacks) {
@@ -246,19 +247,18 @@ final class SettingsSheetHelper {
             packLabels.add(info.label);
             if (info.packageName.equals(curPack)) curPackIdx = packPkgs.size() - 1;
         }
-        gridCard.addView(fieldLabel(activity, th, "第三方图标包（"
-                + (installedPacks.isEmpty() ? "未检测到已安装包" : "已检测到 " + installedPacks.size() + " 个") + "）"));
+        gridCard.addView(fieldLabel(activity, th, zh ? ("第三方图标包（" + (installedPacks.isEmpty() ? "未检测到已安装包" : "已检测到 " + installedPacks.size() + " 个") + "）") : ("Icon Packs (" + (installedPacks.isEmpty() ? "none found" : installedPacks.size() + " found") + ")")));
         Spinner iconPackSpinner = styledSpinner(activity, th, packLabels.toArray(new String[0]));
         iconPackSpinner.setSelection(curPackIdx);
         gridCard.addView(iconPackSpinner);
-        TextView packTip = subText(activity, th, "支持 ADW / Nova / Lawnchair / SmartLauncher / OnePlus 等标准 .apk 图标包。");
+        TextView packTip = subText(activity, th, zh ? "支持 ADW / Nova / Lawnchair / SmartLauncher / OnePlus 等标准 .apk 图标包。" : "Supports standard ADW / Nova / Lawnchair / SmartLauncher / OnePlus icon packs.");
         packTip.setPadding(0, th.dp(activity, 5), 0, 0);
         gridCard.addView(packTip);
         pLook.addView(gridCard);
 
         // Card 3: Background & Blur
-        LinearLayout glassCard = cardGroup(activity, th, "液态玻璃与壁纸模糊");
-        Switch glassSw = styledSwitch(activity, th, "液态玻璃高光效果", prefs.isGlassOn());
+        LinearLayout glassCard = cardGroup(activity, th, zh ? "液态玻璃与壁纸模糊" : "Glass & Wallpaper Blur");
+        Switch glassSw = styledSwitch(activity, th, zh ? "液态玻璃高光效果" : "Frosted glass highlights", prefs.isGlassOn());
         glassCard.addView(glassSw);
 
         TextView frostVal = valueBadge(activity, th, prefs.getFrost() + "%");
@@ -266,14 +266,14 @@ final class SettingsSheetHelper {
         frostBar.setMax(100);
         frostBar.setProgress(prefs.getFrost());
         frostBar.setEnabled(prefs.isGlassOn());
-        glassCard.addView(sliderHeader(activity, th, "卡片 / 顶栏磨砂强度", frostVal));
+        glassCard.addView(sliderHeader(activity, th, zh ? "卡片 / 顶栏磨砂强度" : "Frost intensity", frostVal));
         glassCard.addView(frostBar);
 
         TextView bgAlphaVal = valueBadge(activity, th, prefs.getBgAlpha() + "%");
         SeekBar bgAlphaBar = new SeekBar(activity);
         bgAlphaBar.setMax(100);
         bgAlphaBar.setProgress(prefs.getBgAlpha());
-        glassCard.addView(sliderHeader(activity, th, "背景不透明度（<100% 透出壁纸）", bgAlphaVal));
+        glassCard.addView(sliderHeader(activity, th, zh ? "背景不透明度（<100% 透出壁纸）" : "Backdrop opacity (<100% shows wallpaper)", bgAlphaVal));
         glassCard.addView(bgAlphaBar);
 
         // Local offline StackBlur wallpaper (shared across 壁纸透视 & 纯透壁纸; 100% opaque, zero glitches)
@@ -281,17 +281,17 @@ final class SettingsSheetHelper {
         final boolean[] customWallDraft = { prefs.isCustomWallpaperEnabled() && hasCustomWall };
 
         TextView customWallStatus = subText(activity, th, customWallDraft[0]
-                ? "本地壁纸：已启用（壁纸透视 / 纯透通用，零残影 / 零黑底）"
+                ? (zh ? "本地壁纸：已启用（壁纸透视 / 纯透通用，零残影 / 零黑底）" : "Local wallpaper: active (shared across Frosted & Clear)")
                 : (hasCustomWall
-                    ? "本地壁纸：已缓存（切到壁纸透视 / 纯透自动复用，无需重选）"
-                    : "本地壁纸：未选择（选一次图全预设通用，彻底去桌面残影与黑底）"));
+                    ? (zh ? "本地壁纸：已缓存（切到壁纸透视 / 纯透自动复用，无需重选）" : "Local wallpaper: cached (reused automatically)")
+                    : (zh ? "本地壁纸：未选择（选一次图全预设通用，彻底去桌面残影与黑底）" : "Local wallpaper: not set (pick once for ghost-free blur & clear)")));
         customWallStatus.setPadding(0, th.dp(activity, 8), 0, th.dp(activity, 6));
         glassCard.addView(customWallStatus);
 
         LinearLayout wallBtnRow = new LinearLayout(activity);
         wallBtnRow.setOrientation(LinearLayout.HORIZONTAL);
         TextView pickWallBtn = ghostButton(activity, th,
-                hasCustomWall ? "更换本地壁纸" : "选择本地壁纸（推荐）", th.colorAccent);
+                hasCustomWall ? (zh ? "更换本地壁纸" : "Change wallpaper") : (zh ? "选择本地壁纸（推荐）" : "Pick local wallpaper"), th.colorAccent);
         pickWallBtn.setOnClickListener(v -> {
             dialog.dismiss();
             host.requestPickCustomWallpaper();
@@ -301,7 +301,7 @@ final class SettingsSheetHelper {
         wallBtnRow.addView(pickWallBtn, pwLp);
 
         if (hasCustomWall) {
-            TextView clearWallBtn = ghostButton(activity, th, "清除壁纸", th.colorDanger);
+            TextView clearWallBtn = ghostButton(activity, th, zh ? "清除壁纸" : "Clear", th.colorDanger);
             clearWallBtn.setOnClickListener(v -> {
                 dialog.dismiss();
                 host.clearCustomWallpaper();
@@ -310,7 +310,7 @@ final class SettingsSheetHelper {
         }
         glassCard.addView(wallBtnRow);
 
-        Switch wallpaperSw = styledSwitch(activity, th, "系统实时壁纸透明（部分 ROM 不保留模糊）", prefs.isWallpaperBg());
+        Switch wallpaperSw = styledSwitch(activity, th, zh ? "系统实时壁纸透明（部分 ROM 不保留模糊）" : "Live system wallpaper (ROM-dependent blur)", prefs.isWallpaperBg());
         glassCard.addView(wallpaperSw);
 
         TextView blurVal = valueBadge(activity, th, prefs.getBlurRadius() + "px");
@@ -320,28 +320,28 @@ final class SettingsSheetHelper {
         blurBar.setEnabled(customWallDraft[0] || (prefs.isWallpaperBg() && Build.VERSION.SDK_INT >= 31));
         glassCard.addView(sliderHeader(activity, th,
                 customWallDraft[0]
-                        ? "壁纸模糊半径（本地离线高斯模糊）"
-                        : (Build.VERSION.SDK_INT >= 31 ? "壁纸模糊半径（系统实时 · 视 ROM 支持）" : "壁纸模糊半径（选本地壁纸后可用）"),
+                        ? (zh ? "壁纸模糊半径（本地离线高斯模糊）" : "Blur radius (offline StackBlur)")
+                        : (Build.VERSION.SDK_INT >= 31 ? (zh ? "壁纸模糊半径（系统实时 · 视 ROM 支持）" : "Blur radius (live system blur)") : (zh ? "壁纸模糊半径（选本地壁纸后可用）" : "Blur radius (pick local wallpaper)")),
                 blurVal));
         glassCard.addView(blurBar);
         pLook.addView(glassCard);
 
         // Card 4: Display & Side Rail
-        LinearLayout railCard = cardGroup(activity, th, "显示与右侧分类栏");
-        railCard.addView(fieldLabel(activity, th, "分类栏显示样式"));
+        LinearLayout railCard = cardGroup(activity, th, zh ? "显示与右侧分类栏" : "Display & Category Rail");
+        railCard.addView(fieldLabel(activity, th, zh ? "分类栏显示样式" : "Rail Style"));
         Spinner tabDisplaySpinner = styledSpinner(activity, th, new String[]{
-                "仅文字（默认）", "图标 + 文字", "纯图标极简模式"});
+                zh ? "仅文字（默认）" : "Text only (default)", zh ? "图标 + 文字" : "Icon + text", zh ? "纯图标极简模式" : "Icon only"});
         tabDisplaySpinner.setSelection(prefs.getTabDisplayMode());
         railCard.addView(tabDisplaySpinner);
 
-        Switch hideNamesSw = styledSwitch(activity, th, "隐藏应用名称（仅显示图标）", prefs.isHideNames());
-        Switch hideTabCountsSw = styledSwitch(activity, th, "隐藏分类栏应用数量", prefs.isHideTabCounts());
-        Switch hideEmptySw = styledSwitch(activity, th, "隐藏空分类（搭配细分分类更清爽）", prefs.isHideEmptyCats());
+        Switch hideNamesSw = styledSwitch(activity, th, zh ? "隐藏应用名称（仅显示图标）" : "Hide app labels (icons only)", prefs.isHideNames());
+        Switch hideTabCountsSw = styledSwitch(activity, th, zh ? "隐藏分类栏应用数量" : "Hide category counts", prefs.isHideTabCounts());
+        Switch hideEmptySw = styledSwitch(activity, th, zh ? "隐藏空分类（搭配细分分类更清爽）" : "Hide empty categories", prefs.isHideEmptyCats());
         railCard.addView(hideNamesSw);
         railCard.addView(hideTabCountsSw);
         railCard.addView(hideEmptySw);
 
-        TextView resetVisualBtn = ghostButton(activity, th, "恢复默认外观（锤子宫格）", th.colorAccent);
+        TextView resetVisualBtn = ghostButton(activity, th, zh ? "恢复默认外观（锤子宫格）" : "Reset appearance to default", th.colorAccent);
         LinearLayout.LayoutParams rvbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rvbLp.topMargin = th.dp(activity, 8);
@@ -385,27 +385,27 @@ final class SettingsSheetHelper {
             stylePresetChip(activity, th, pPure, isPure);
             stylePresetChip(activity, th, pFlat, isFlat);
             if (isBest) {
-                presetStatus.setText("当前挡位：锤子宫格 · 默认推荐");
+                presetStatus.setText(zh ? "当前挡位：锤子宫格 · 默认推荐" : "Preset: Smartisan Grid (Default)");
             } else if (isWall) {
                 presetStatus.setText(customWallDraft[0]
-                        ? "当前挡位：壁纸透视（本地离线模糊 · 零残影 / 零黑底）"
-                        : "当前挡位：壁纸透视（系统壁纸 · 选本地壁纸更稳）");
+                        ? (zh ? "当前挡位：壁纸透视（本地离线模糊 · 零残影 / 零黑底）" : "Preset: Frosted (local offline blur)")
+                        : (zh ? "当前挡位：壁纸透视（系统壁纸 · 选本地壁纸更稳）" : "Preset: Frosted (system wallpaper)"));
             } else if (isPure) {
                 presetStatus.setText(customWallDraft[0]
-                        ? "当前挡位：纯透壁纸（本地原图 · 零残影 / 零蒙版）"
-                        : "当前挡位：纯透壁纸（系统壁纸 · 选本地壁纸彻底去残影）");
+                        ? (zh ? "当前挡位：纯透壁纸（本地原图 · 零残影 / 零蒙版）" : "Preset: Pure Transparent (local image)")
+                        : (zh ? "当前挡位：纯透壁纸（系统壁纸 · 选本地壁纸彻底去残影）" : "Preset: Pure Transparent (system wallpaper)"));
             } else if (isFlat) {
-                presetStatus.setText("当前挡位：极简纯净（实心瓷砖）");
+                presetStatus.setText(zh ? "当前挡位：极简纯净（实心瓷砖）" : "Preset: Minimal (solid tiles)");
             } else if (customWallDraft[0]) {
-                presetStatus.setText("当前挡位：自定义（本地共享壁纸）");
+                presetStatus.setText(zh ? "当前挡位：自定义（本地共享壁纸）" : "Preset: Custom (shared local wallpaper)");
             } else {
-                presetStatus.setText("当前挡位：自定义");
+                presetStatus.setText(zh ? "当前挡位：自定义" : "Preset: Custom");
             }
             customWallStatus.setText(customWallDraft[0]
-                    ? "本地壁纸：已启用（壁纸透视 / 纯透通用，零残影 / 零黑底）"
+                    ? (zh ? "本地壁纸：已启用（壁纸透视 / 纯透通用，零残影 / 零黑底）" : "Local wallpaper: active (shared across Frosted & Clear)")
                     : (hasCustomWall
-                        ? "本地壁纸：已缓存（切到壁纸透视 / 纯透自动复用，无需重选）"
-                        : "本地壁纸：未选择（选一次图全预设通用，彻底去桌面残影与黑底）"));
+                        ? (zh ? "本地壁纸：已缓存（切到壁纸透视 / 纯透自动复用，无需重选）" : "Local wallpaper: cached (reused automatically)")
+                        : (zh ? "本地壁纸：未选择（选一次图全预设通用，彻底去桌面残影与黑底）" : "Local wallpaper: not set (pick once for ghost-free blur & clear)")));
         };
 
         Runnable applyBestPreset = () -> {
@@ -477,7 +477,7 @@ final class SettingsSheetHelper {
         });
         resetVisualBtn.setOnClickListener(v -> {
             applyBestPreset.run();
-            toast(activity, "已恢复「锤子宫格」默认外观，点击保存生效");
+            toast(activity, zh ? "已恢复「锤子宫格」默认外观，点击保存生效" : "Default look restored. Tap Save to apply.");
         });
 
         glassSw.setOnCheckedChangeListener((b, c) -> { frostBar.setEnabled(c); refreshPresetState.run(); });
@@ -507,50 +507,50 @@ final class SettingsSheetHelper {
         LinearLayout pRules = tabPages[1];
         RuleEngine eng = repo.getRuleEngine();
         boolean usingRemote = repo.isUsingRemoteRules();
-        String ruleStatus = eng.getCategoryCount() + " 类 · " + eng.getExceptionCount() + " 条特例 · " + eng.getTokenCount() + " 条关键词";
+        String ruleStatus = zh ? (eng.getCategoryCount() + " 类 · " + eng.getExceptionCount() + " 条特例 · " + eng.getTokenCount() + " 条关键词") : (eng.getCategoryCount() + " categories · " + eng.getExceptionCount() + " exceptions · " + eng.getTokenCount() + " tokens");
         if (usingRemote) {
             long ts = prefs.getRemoteRulesSyncMs();
-            String dateStr = ts > 0 ? new SimpleDateFormat("MM-dd HH:mm", Locale.ROOT).format(new Date(ts)) : "已同步";
-            ruleStatus += "\n来源：云端词典（" + dateStr + "）";
+            String dateStr = ts > 0 ? new SimpleDateFormat("MM-dd HH:mm", Locale.ROOT).format(new Date(ts)) : (zh ? "已同步" : "Synced");
+            ruleStatus += zh ? ("\n来源：云端词典（" + dateStr + "）") : ("\nSource: Cloud dictionary (" + dateStr + ")");
         } else {
-            ruleStatus += "\n来源：安装包内置词典（免 Key 断网秒分类）";
+            ruleStatus += zh ? "\n来源：安装包内置词典（免 Key 断网秒分类）" : "\nSource: Built-in dictionary (offline, no key)";
         }
 
-        LinearLayout ecoCard = cardGroup(activity, th, "离线规则引擎（双引擎核心）");
+        LinearLayout ecoCard = cardGroup(activity, th, zh ? "离线规则引擎（双引擎核心）" : "Offline Rule Engine");
         TextView ruleStatsTxt = subText(activity, th, ruleStatus);
         ruleStatsTxt.setPadding(0, 0, 0, th.dp(activity, 8));
         ecoCard.addView(ruleStatsTxt);
-        addActionRow(activity, th, ecoCard, "同步在线规则词典", "手动拉取最新规则 · 零后台流量", () -> {
+        addActionRow(activity, th, ecoCard, zh ? "同步在线规则词典" : "Sync online rules", zh ? "手动拉取最新规则 · 零后台流量" : "Manual HTTPS fetch · zero background traffic", () -> {
             dialog.dismiss();
             RuleEcoHelper.showRuleSyncDialog(activity, host);
         }, true);
-        addActionRow(activity, th, ecoCard, "贡献我的分类规则", "勾选手动修改的应用一键投稿社区", () -> {
+        addActionRow(activity, th, ecoCard, zh ? "贡献我的分类规则" : "Contribute my rules", zh ? "勾选手动修改的应用一键投稿社区" : "Submit selected manual tags to GitHub", () -> {
             dialog.dismiss();
             RuleEcoHelper.showContributeRulesDialog(activity, host);
         }, false);
         pRules.addView(ecoCard);
 
-        LinearLayout manageCard = cardGroup(activity, th, "本地管理与数据");
-        addActionRow(activity, th, manageCard, "分类管理", "新增 / 重命名 / 合并 / 排序分类与换图标", () -> {
+        LinearLayout manageCard = cardGroup(activity, th, zh ? "本地管理与数据" : "Management & Data");
+        addActionRow(activity, th, manageCard, zh ? "分类管理" : "Manage categories", zh ? "新增 / 重命名 / 合并 / 排序分类与换图标" : "Add, rename, merge, reorder, and set icons", () -> {
             dialog.dismiss();
             dialogs.showCategoryManager();
         }, true);
-        addActionRow(activity, th, manageCard, "自定义本地关键词规则", "最高优先级覆盖内置与云端词典", () -> {
+        addActionRow(activity, th, manageCard, zh ? "自定义本地关键词规则" : "Custom local rules", zh ? "最高优先级覆盖内置与云端词典" : "Highest priority overrides", () -> {
             dialog.dismiss();
             dialogs.showCustomRulesDialog();
         }, true);
-        addActionRow(activity, th, manageCard, "备份与恢复配置（JSON）", "导出或导入分类与外观设置（不含 Key）", () -> {
+        addActionRow(activity, th, manageCard, zh ? "备份与恢复配置（JSON）" : "Backup & restore (JSON)", zh ? "导出或导入分类与外观设置（不含 Key）" : "Export/import settings & tags (no API key)", () -> {
             dialog.dismiss();
             dialogs.showBackupDialog();
         }, false);
         pRules.addView(manageCard);
 
-        LinearLayout helpCard = cardGroup(activity, th, "教程与版本");
-        addActionRow(activity, th, helpCard, "使用教程", "应用内 3 步新手引导 / 在线图文指南", () -> {
+        LinearLayout helpCard = cardGroup(activity, th, zh ? "教程与版本" : "Guide & Updates");
+        addActionRow(activity, th, helpCard, zh ? "使用教程" : "User guide", zh ? "应用内 4 步新手引导 / 在线图文指南" : "4-step quick tour / online guide", () -> {
             dialog.dismiss();
             dialogs.showGuideChooser();
         }, true);
-        addActionRow(activity, th, helpCard, "检查更新", "查询 GitHub Releases 最新签名版", () -> {
+        addActionRow(activity, th, helpCard, zh ? "检查更新" : "Check for updates", zh ? "查询 GitHub Releases 最新签名版" : "Check latest GitHub Release", () -> {
             dialog.dismiss();
             dialogs.checkForUpdates();
         }, false);
@@ -561,17 +561,17 @@ final class SettingsSheetHelper {
         // ============================================================
         LinearLayout pEdge = tabPages[2];
 
-        LinearLayout permCard = cardGroup(activity, th, "系统权限与防误杀");
+        LinearLayout permCard = cardGroup(activity, th, zh ? "系统权限与防误杀" : "Permissions & Keep-Alive");
         boolean hasUsage = UsageHelper.hasUsagePermission(activity);
         addActionRow(activity, th, permCard,
-                hasUsage ? "✓ 已授权「使用情况访问」" : "授权「使用情况访问」",
-                "提升「常用 / 最近」智能排序准确度",
+                hasUsage ? (zh ? "✓ 已授权「使用情况访问」" : "✓ Usage Access granted") : (zh ? "授权「使用情况访问」" : "Grant Usage Access"),
+                zh ? "提升「常用 / 最近」智能排序准确度" : "Improves Frequent / Recent ranking",
                 () -> UsageHelper.openUsageSettings(activity), true);
         addActionRow(activity, th, permCard,
-                "防后台误杀（允许后台运行）",
-                "在系统耗电管理中设为「无限制」防止侧滑把手被清理",
+                zh ? "防后台误杀（允许后台运行）" : "Prevent background kill",
+                zh ? "在系统耗电管理中设为「无限制」防止侧滑把手被清理" : "Set battery usage to Unrestricted",
                 () -> {
-                    toast(activity, "请在「耗电管理 / 自启动」中允许后台运行");
+                    toast(activity, zh ? "请在「耗电管理 / 自启动」中允许后台运行" : "Allow unrestricted background usage in Battery settings");
                     try {
                         activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 Uri.parse("package:" + activity.getPackageName())));
@@ -579,8 +579,8 @@ final class SettingsSheetHelper {
                 }, false);
         pEdge.addView(permCard);
 
-        LinearLayout edgeCard = cardGroup(activity, th, "边缘侧滑把手");
-        Switch edgeSw = styledSwitch(activity, th, "启用屏幕边缘侧滑呼出把手",
+        LinearLayout edgeCard = cardGroup(activity, th, zh ? "边缘侧滑把手" : "Floating Edge Handle");
+        Switch edgeSw = styledSwitch(activity, th, zh ? "启用屏幕边缘侧滑呼出把手" : "Enable floating edge handle",
                 prefs.isEdgeEnabled() && Settings.canDrawOverlays(activity));
         edgeCard.addView(edgeSw);
 
@@ -606,14 +606,14 @@ final class SettingsSheetHelper {
         View edgePreviewPill = new View(activity);
         edgePreviewBox.addView(edgePreviewPill, new FrameLayout.LayoutParams(th.dp(activity, 5), th.dp(activity, 40)));
 
-        edgeCard.addView(fieldLabel(activity, th, "停靠边缘"));
+        edgeCard.addView(fieldLabel(activity, th, zh ? "停靠边缘" : "Edge Side"));
         Spinner sideSpinner = styledSpinner(activity, th, new String[]{
-                "右侧边缘（推荐右手）", "左侧边缘（左手握持）"});
+                zh ? "右侧边缘（推荐右手）" : "Right edge", zh ? "左侧边缘（左手握持）" : "Left edge"});
         sideSpinner.setSelection(prefs.getEdgeSide() == 1 ? 1 : 0);
         edgeCard.addView(sideSpinner);
 
-        edgeCard.addView(fieldLabel(activity, th, "把手色块颜色"));
-        Spinner colorSpinner = styledSpinner(activity, th, EdgeSidebarService.COLOR_LABELS);
+        edgeCard.addView(fieldLabel(activity, th, zh ? "把手色块颜色" : "Handle Color"));
+        Spinner colorSpinner = styledSpinner(activity, th, I18n.edgeColorLabels(activity));
         colorSpinner.setSelection(prefs.getEdgeColorIdx());
         edgeCard.addView(colorSpinner);
 
@@ -621,31 +621,31 @@ final class SettingsSheetHelper {
         SeekBar yBar = new SeekBar(activity);
         yBar.setMax(70);
         yBar.setProgress(Math.max(0, prefs.getEdgeYPct() - 15));
-        edgeCard.addView(sliderHeader(activity, th, "垂直位置（单手推荐 60–68%）", yVal));
+        edgeCard.addView(sliderHeader(activity, th, zh ? "垂直位置（单手推荐 60–68%）" : "Vertical position (60–68% recommended)", yVal));
         edgeCard.addView(yBar);
 
         TextView alphaVal = valueBadge(activity, th, prefs.getEdgeAlphaPct() + "%");
         SeekBar alphaBar = new SeekBar(activity);
         alphaBar.setMax(100);
         alphaBar.setProgress(prefs.getEdgeAlphaPct());
-        edgeCard.addView(sliderHeader(activity, th, "色块透明度（0% 完全隐形热区）", alphaVal));
+        edgeCard.addView(sliderHeader(activity, th, zh ? "色块透明度（0% 完全隐形热区）" : "Pill opacity (0% = invisible hit zone)", alphaVal));
         edgeCard.addView(alphaBar);
 
         TextView hVal = valueBadge(activity, th, prefs.getEdgeHeightDp() + "dp");
         SeekBar hBar = new SeekBar(activity);
         hBar.setMax(164);
         hBar.setProgress(Math.max(0, prefs.getEdgeHeightDp() - 36));
-        edgeCard.addView(sliderHeader(activity, th, "把手长度", hVal));
+        edgeCard.addView(sliderHeader(activity, th, zh ? "把手长度" : "Handle length", hVal));
         edgeCard.addView(hBar);
 
         TextView wVal = valueBadge(activity, th, prefs.getEdgeWidthDp() + "dp");
         SeekBar wBar = new SeekBar(activity);
         wBar.setMax(18);
         wBar.setProgress(Math.max(0, prefs.getEdgeWidthDp() - 2));
-        edgeCard.addView(sliderHeader(activity, th, "把手粗细（触摸热区保底 16dp）", wVal));
+        edgeCard.addView(sliderHeader(activity, th, zh ? "把手粗细（触摸热区保底 16dp）" : "Handle thickness (16dp min touch area)", wVal));
         edgeCard.addView(wBar);
 
-        TextView resetEdgeBtn = ghostButton(activity, th, "恢复单手舒适默认（右缘 · 64% · 88×5dp）", th.colorAccent);
+        TextView resetEdgeBtn = ghostButton(activity, th, zh ? "恢复单手舒适默认（右缘 · 64% · 88×5dp）" : "Reset handle default (right · 64% · 88×5dp)", th.colorAccent);
         LinearLayout.LayoutParams rebLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rebLp.topMargin = th.dp(activity, 8);
@@ -680,8 +680,7 @@ final class SettingsSheetHelper {
                     ? new float[]{0, 0, r, r, r, r, 0, 0}
                     : new float[]{r, r, 0, 0, 0, 0, r, r});
             edgePreviewPill.setBackground(bg);
-            edgePreviewTxt.setText("实时预览：" + (isLeft ? "左缘" : "右缘") + " " + yPct + "% · 透明度 " + aPct + "%\n"
-                    + "长度 " + hDp + "dp · 宽度 " + wDp + "dp" + (aPct == 0 ? "（隐形热区）" : ""));
+            edgePreviewTxt.setText(zh ? ("实时预览：" + (isLeft ? "左缘" : "右缘") + " " + yPct + "% · 透明度 " + aPct + "%\n长度 " + hDp + "dp · 宽度 " + wDp + "dp" + (aPct == 0 ? "（隐形热区）" : "")) : ("Preview: " + (isLeft ? "Left" : "Right") + " " + yPct + "% · Alpha " + aPct + "%\n" + hDp + "dp × " + wDp + "dp" + (aPct == 0 ? " (invisible)" : "")));
         };
 
         AdapterView.OnItemSelectedListener edgeSpinListener = new AdapterView.OnItemSelectedListener() {
@@ -707,7 +706,7 @@ final class SettingsSheetHelper {
             hBar.setProgress(PrefsStore.DEFAULT_EDGE_HEIGHT_DP - 36);
             wBar.setProgress(PrefsStore.DEFAULT_EDGE_WIDTH_DP - 2);
             refreshEdgePreview.run();
-            toast(activity, "已恢复单手舒适默认位置与外观，点击保存生效");
+            toast(activity, zh ? "已恢复单手舒适默认位置与外观，点击保存生效" : "Handle defaults restored. Tap Save to apply.");
         });
         refreshEdgePreview.run();
 
@@ -716,22 +715,22 @@ final class SettingsSheetHelper {
         // ============================================================
         LinearLayout pAi = tabPages[3];
 
-        LinearLayout aiCard = cardGroup(activity, th, "大模型接口配置（可选 · 免 Key 也可正常用）");
-        aiCard.addView(fieldLabel(activity, th, "服务商预设"));
-        Spinner provSpinner = styledSpinner(activity, th, AiClient.PROVIDER_NAMES);
+        LinearLayout aiCard = cardGroup(activity, th, zh ? "大模型接口配置（可选 · 免 Key 也可正常用）" : "AI Endpoint (Optional · BYOK)");
+        aiCard.addView(fieldLabel(activity, th, zh ? "服务商预设" : "Provider Preset"));
+        Spinner provSpinner = styledSpinner(activity, th, I18n.providerNames(activity));
         provSpinner.setSelection(prefs.getAiProvider());
         aiCard.addView(provSpinner);
 
-        aiCard.addView(fieldLabel(activity, th, "接口地址（Base URL）"));
+        aiCard.addView(fieldLabel(activity, th, zh ? "接口地址（Base URL）" : "Base URL"));
         EditText baseEt = styledField(activity, th, "https://…/v1", prefs.getAiBase(), false);
         aiCard.addView(baseEt);
 
-        aiCard.addView(fieldLabel(activity, th, "模型名称"));
+        aiCard.addView(fieldLabel(activity, th, zh ? "模型名称" : "Model Name"));
         EditText modelEt = styledField(activity, th, "model name", prefs.getAiModel(), false);
         aiCard.addView(modelEt);
 
-        aiCard.addView(fieldLabel(activity, th, "API Key（Keystore 硬件加密，本地 Ollama 可留空）"));
-        EditText keyEt = styledField(activity, th, "sk-… 或留空", prefs.getApiKey(), true);
+        aiCard.addView(fieldLabel(activity, th, zh ? "API Key（Keystore 硬件加密，本地 Ollama 可留空）" : "API Key (Keystore encrypted; blank for Ollama)"));
+        EditText keyEt = styledField(activity, th, zh ? "sk-… 或留空" : "sk-… or leave blank", prefs.getApiKey(), true);
         aiCard.addView(keyEt);
 
         LinearLayout aiBtnRow = new LinearLayout(activity);
@@ -741,26 +740,26 @@ final class SettingsSheetHelper {
         abrLp.topMargin = th.dp(activity, 10);
         aiCard.addView(aiBtnRow, abrLp);
 
-        TextView freeKeyBtn = ghostButton(activity, th, "1分钟免费领 Key", th.colorAccent);
+        TextView freeKeyBtn = ghostButton(activity, th, zh ? "1分钟免费领 Key" : "Free Key Guide", th.colorAccent);
         freeKeyBtn.setOnClickListener(v -> dialogs.showFreeKeyProvidersDialog());
         LinearLayout.LayoutParams fkbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         fkbLp.rightMargin = th.dp(activity, 8);
         aiBtnRow.addView(freeKeyBtn, fkbLp);
 
-        TextView testBtn = ghostButton(activity, th, "测试连接", th.colorText);
+        TextView testBtn = ghostButton(activity, th, I18n.t(activity, "测试连接", "Test Connection"), th.colorText);
         aiBtnRow.addView(testBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         testBtn.setOnClickListener(v -> runDiagTest(activity, host, dialogs, testBtn, baseEt, modelEt, keyEt));
         pAi.addView(aiCard);
 
-        LinearLayout behaviorCard = cardGroup(activity, th, "分类策略与自定义诉求");
-        Switch jsonModeSw = styledSwitch(activity, th, "启用 JSON Mode（不支持时自动降级）", prefs.isAiJsonMode());
-        Switch incSw = styledSwitch(activity, th, "默认增量分类（仅处理新增或「其他」）", prefs.isAiIncremental());
+        LinearLayout behaviorCard = cardGroup(activity, th, zh ? "分类策略与自定义诉求" : "Behavior & Custom Prompt");
+        Switch jsonModeSw = styledSwitch(activity, th, zh ? "启用 JSON Mode（不支持时自动降级）" : "Enable JSON Mode (auto fallback)", prefs.isAiJsonMode());
+        Switch incSw = styledSwitch(activity, th, zh ? "默认增量分类（仅处理新增或「其他」）" : "Incremental sort by default", prefs.isAiIncremental());
         behaviorCard.addView(jsonModeSw);
         behaviorCard.addView(incSw);
 
-        behaviorCard.addView(fieldLabel(activity, th, "自定义分类诉求（可选）"));
+        behaviorCard.addView(fieldLabel(activity, th, zh ? "自定义分类诉求（可选）" : "Custom Instruction (Optional)"));
         EditText instEt = styledField(activity, th,
-                "例如：把科研/实验室应用单独分一类；Google 工具都放 Google系列",
+                zh ? "例如：把科研/实验室应用单独分一类；Google 工具都放 Google系列" : "e.g. Put research apps in Lab; keep Google tools in Google",
                 prefs.getAiInstruction(), false);
         instEt.setSingleLine(false);
         instEt.setMinLines(2);
@@ -768,11 +767,9 @@ final class SettingsSheetHelper {
         behaviorCard.addView(instEt);
         pAi.addView(behaviorCard);
 
-        LinearLayout privacyCard = cardGroup(activity, th, "隐私边界说明");
+        LinearLayout privacyCard = cardGroup(activity, th, zh ? "隐私边界说明" : "Privacy Summary");
         TextView note = subText(activity, th,
-                "• 仅在你主动点击「AI 分类」时将待分类应用名称和包名发送至你选择的接口。\n"
-                        + "• API Key 经 Android Keystore (AES-256-GCM) 加密存储，不进入云备份与导出 JSON。\n"
-                        + "• 远程接口默认强制 HTTPS，仅 localhost / 127.0.0.1 允许 HTTP。");
+                zh ? ("• 仅在你主动点击「AI 分类」时将待分类应用名称和包名发送至你选择的接口。\n• API Key 经 Android Keystore (AES-256-GCM) 加密存储，不进入云备份与导出 JSON。\n• 远程接口默认强制 HTTPS，仅 localhost / 127.0.0.1 允许 HTTP。") : ("• App names & package IDs are sent only when you tap AI Sort, solely to your chosen endpoint.\n• API keys use Android Keystore (AES-256-GCM) and are excluded from backups/exports.\n• Remote endpoints require HTTPS; HTTP is allowed only for localhost / 127.0.0.1."));
         privacyCard.addView(note);
         pAi.addView(privacyCard);
 
@@ -805,14 +802,14 @@ final class SettingsSheetHelper {
         footer.setPadding(th.dp(activity, 16), th.dp(activity, 10), th.dp(activity, 16), th.dp(activity, 14));
         footer.setBackgroundColor(th.night ? Color.parseColor("#111827") : Color.parseColor("#F4F6FA"));
 
-        TextView cancelBtn = ghostButton(activity, th, "取消", th.colorSub);
+        TextView cancelBtn = ghostButton(activity, th, zh ? I18n.t(activity, "取消", "Cancel") : "Cancel", th.colorSub);
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(0, th.dp(activity, 44), 1f);
         cbLp.rightMargin = th.dp(activity, 10);
         footer.addView(cancelBtn, cbLp);
 
         TextView saveBtn = new TextView(activity);
-        saveBtn.setText("保存设置");
+        saveBtn.setText(zh ? "保存设置" : "Save");
         saveBtn.setTextSize(14.5f);
         saveBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         saveBtn.setTextColor(Color.WHITE);
@@ -863,7 +860,7 @@ final class SettingsSheetHelper {
                     wBar.getProgress() + 2,
                     colorSpinner.getSelectedItemPosition());
             if (wantEdge && !Settings.canDrawOverlays(activity)) {
-                toast(activity, "请先授予悬浮窗权限以开启边缘侧滑把手");
+                toast(activity, zh ? "请先授予悬浮窗权限以开启边缘侧滑把手" : "Grant Overlay permission to enable the edge handle");
                 try {
                     activity.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + activity.getPackageName())));
@@ -872,7 +869,7 @@ final class SettingsSheetHelper {
                 host.toggleEdgeService(wantEdge);
             }
             dialog.dismiss();
-            toast(activity, "已保存设置");
+            toast(activity, zh ? "已保存设置" : "Settings saved");
             host.onAppearanceChanged();
         });
         footer.addView(saveBtn, new LinearLayout.LayoutParams(0, th.dp(activity, 44), 1.6f));
@@ -903,6 +900,7 @@ final class SettingsSheetHelper {
         final ThemeUtils th = host.getThemeUtils();
         final PrefsStore prefs = host.getPrefs();
         final RuleEngine eng = host.getRepo().getRuleEngine();
+        final boolean zh = I18n.isZh(activity);
         final String ver = getVersionName(activity);
 
         final Dialog dialog = new Dialog(activity);
@@ -934,7 +932,7 @@ final class SettingsSheetHelper {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(th.dp(activity, 18), th.dp(activity, 4), th.dp(activity, 14), th.dp(activity, 10));
         TextView title = new TextView(activity);
-        title.setText("更多工具");
+        title.setText(zh ? "更多工具" : "More Tools");
         title.setTextSize(19);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         title.setTextColor(th.colorText);
@@ -959,100 +957,94 @@ final class SettingsSheetHelper {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Group 1: 分类与规则生态
-        LinearLayout g1 = cardGroup(activity, th, "分类与规则生态");
-        addActionRow(activity, th, g1, "分类管理", "增删 / 改名 / 合并 / 排序与换图标", () -> {
+        LinearLayout g1 = cardGroup(activity, th, zh ? "分类与规则生态" : "Categories & Rules");
+        addActionRow(activity, th, g1, zh ? "分类管理" : "Manage categories", zh ? "增删 / 改名 / 合并 / 排序与换图标" : "Add, rename, merge, reorder, and set icons", () -> {
             dialog.dismiss();
             dialogs.showCategoryManager();
         }, true);
-        addActionRow(activity, th, g1, "同步在线规则词典", "手动拉取最新词典 · 零后台流量", () -> {
+        addActionRow(activity, th, g1, zh ? "同步在线规则词典" : "Sync online rules", zh ? "手动拉取最新词典 · 零后台流量" : "Manual HTTPS fetch · zero background traffic", () -> {
             dialog.dismiss();
             RuleEcoHelper.showRuleSyncDialog(activity, host);
         }, true);
-        addActionRow(activity, th, g1, "贡献我的分类规则", "勾选手动修改的应用一键投稿社区", () -> {
+        addActionRow(activity, th, g1, zh ? "贡献我的分类规则" : "Contribute my rules", zh ? "勾选手动修改的应用一键投稿社区" : "Submit selected manual tags to GitHub", () -> {
             dialog.dismiss();
             RuleEcoHelper.showContributeRulesDialog(activity, host);
         }, true);
-        addActionRow(activity, th, g1, "自定义本地关键词规则", "最高优先级关键词映射", () -> {
+        addActionRow(activity, th, g1, zh ? "自定义本地关键词规则" : "Custom local rules", zh ? "最高优先级关键词映射" : "Highest priority keyword overrides", () -> {
             dialog.dismiss();
             dialogs.showCustomRulesDialog();
         }, true);
-        addActionRow(activity, th, g1, "批量多选管理应用", "一次为多个应用添加/修改标签", () -> {
+        addActionRow(activity, th, g1, zh ? "批量多选管理应用" : "Batch multi-select", zh ? "一次为多个应用添加/修改标签" : "Tag, hide, or reset multiple apps at once", () -> {
             dialog.dismiss();
             host.enterMultiSelect(null);
         }, false);
         body.addView(g1);
 
         // Group 2: AI 与数据
-        LinearLayout g2 = cardGroup(activity, th, "AI 与数据");
+        LinearLayout g2 = cardGroup(activity, th, zh ? "AI 与数据" : "AI & Data");
         if (prefs.hasAiSnapshot()) {
-            addActionRow(activity, th, g2, "撤销上次 AI 分类结果", "一键回滚到上一次分类前状态", () -> {
+            addActionRow(activity, th, g2, zh ? "撤销上次 AI 分类结果" : "Undo last AI run", zh ? "一键回滚到上一次分类前状态" : "Restore previous categories", () -> {
                 dialog.dismiss();
                 int n = prefs.undoLastAiSnapshot();
                 host.getRepo().reResolveAllCategories(host.getAllApps());
                 host.onDataChanged(true);
-                toast(activity, "已回滚 " + n + " 个应用的 AI 分类");
+                toast(activity, zh ? ("已回滚 " + n + " 个应用的 AI 分类") : ("Rolled back " + n + " apps"));
             }, true);
         }
-        addActionRow(activity, th, g2, "全量 AI 重新分类", "忽略增量缓存，重新精细归类（保留手动锁定）", () -> {
+        addActionRow(activity, th, g2, zh ? "全量 AI 重新分类" : "Re-sort all with AI", zh ? "忽略增量缓存，重新精细归类（保留手动锁定）" : "Re-classify all unlocked apps", () -> {
             dialog.dismiss();
             new AlertDialog.Builder(activity, th.dialogThemeRes())
-                    .setTitle("全量 AI 分类")
-                    .setMessage("将把所有非手动锁定的应用发送给 AI 重新精细归类（允许一应用多类重复出现，并传入已知应用纠错提示；手动锁定不会被覆盖）。")
-                    .setPositiveButton("开始", (d, w) -> {
+                    .setTitle(zh ? "全量 AI 分类" : "Full AI Re-sort")
+                    .setMessage(zh ? "将把所有非手动锁定的应用发送给 AI 重新精细归类（允许一应用多类重复出现，并传入已知应用纠错提示；手动锁定不会被覆盖）。" : "Sends all unlocked apps to your configured AI endpoint for multi-tag sorting. Manual labels are kept.")
+                    .setPositiveButton(zh ? "开始" : "Start", (d, w) -> {
                         if (activity instanceof MainActivity) {
                             ((MainActivity) activity).startAiClassify(false);
                         }
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(I18n.t(activity, "取消", "Cancel"), null)
                     .show();
         }, true);
-        addActionRow(activity, th, g2, "清空 AI 缓存", "恢复使用最新离线规则词典", () -> {
+        addActionRow(activity, th, g2, zh ? "清空 AI 缓存" : "Clear AI cache", zh ? "恢复使用最新离线规则词典" : "Revert unlocked apps to offline rules", () -> {
             dialog.dismiss();
             new AlertDialog.Builder(activity, th.dialogThemeRes())
-                    .setTitle("清空 AI 缓存")
-                    .setMessage("将清除所有 AI 分类缓存，恢复使用最新离线规则（手动锁定过的分类会保留）。")
-                    .setPositiveButton("清空并恢复", (d, w) -> {
+                    .setTitle(zh ? "清空 AI 缓存" : "Clear AI Cache")
+                    .setMessage(zh ? "将清除所有 AI 分类缓存，恢复使用最新离线规则（手动锁定过的分类会保留）。" : "Clears all cached AI tags and reverts unlocked apps to offline rules. Manual labels stay locked.")
+                    .setPositiveButton(zh ? "清空并恢复" : "Clear", (d, w) -> {
                         int n = prefs.clearAllAiCache();
                         host.getRepo().reResolveAllCategories(host.getAllApps());
                         host.onDataChanged(true);
-                        toast(activity, "已恢复离线规则（清理 " + n + " 项缓存）");
+                        toast(activity, zh ? ("已恢复离线规则（清理 " + n + " 项缓存）") : ("Reverted to offline rules (" + n + " cleared)"));
                     })
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(I18n.t(activity, "取消", "Cancel"), null)
                     .show();
         }, true);
-        addActionRow(activity, th, g2, "备份与恢复配置（JSON）", "导出或导入设置与分类（不含 API Key）", () -> {
+        addActionRow(activity, th, g2, zh ? "备份与恢复配置（JSON）" : "Backup & restore (JSON)", zh ? "导出或导入设置与分类（不含 API Key）" : "Export/import settings & tags (no API key)", () -> {
             dialog.dismiss();
             dialogs.showBackupDialog();
         }, false);
         body.addView(g2);
 
         // Group 3: 帮助与关于
-        LinearLayout g3 = cardGroup(activity, th, "帮助与关于");
-        addActionRow(activity, th, g3, "使用教程", "应用内 3 步新手引导 / 在线图文指南", () -> {
+        LinearLayout g3 = cardGroup(activity, th, zh ? "帮助与关于" : "Help & About");
+        addActionRow(activity, th, g3, zh ? "使用教程" : "User guide", zh ? "应用内 4 步新手引导 / 在线图文指南" : "4-step quick tour / online guide", () -> {
             dialog.dismiss();
             dialogs.showGuideChooser();
         }, true);
-        addActionRow(activity, th, g3, "检查更新", "GitHub Releases 最新签名版检测", () -> {
+        addActionRow(activity, th, g3, zh ? "检查更新" : "Check for updates", zh ? "GitHub Releases 最新签名版检测" : "Check latest GitHub Release", () -> {
             dialog.dismiss();
             dialogs.checkForUpdates();
         }, true);
-        addActionRow(activity, th, g3, "支持作者 / 请喝杯咖啡", "自愿支持，无广告无弹窗", () -> {
+        addActionRow(activity, th, g3, zh ? "支持作者 / 请喝杯咖啡" : "Support development", zh ? "自愿支持，无广告无弹窗" : "Optional tip · no ads or popups", () -> {
             dialog.dismiss();
             dialogs.showSponsorDialog();
         }, true);
-        addActionRow(activity, th, g3, "关于 智能分类抽屉 v" + ver, "零第三方依赖 · 双引擎极轻量插件", () -> {
+        addActionRow(activity, th, g3, (zh ? "关于 智能分类抽屉 v" : "About Smart Drawer v") + ver, zh ? "零第三方依赖 · 双引擎极轻量插件" : "Zero dependencies · dual-engine drawer", () -> {
             dialog.dismiss();
             new AlertDialog.Builder(activity, th.dialogThemeRes())
-                    .setTitle("智能分类抽屉 v" + ver)
-                    .setMessage("纯原生 Java 11 · 零第三方依赖 · 极轻量应用分类增强插件\n\n"
-                            + "• 双引擎：免 Key 离线词典（" + eng.getCategoryCount() + " 类 / "
-                            + eng.getExceptionCount() + " 特例 / " + eng.getTokenCount() + " 关键词）+ 可选大模型 AI 细分类\n"
-                            + "• 手动云端词典同步（jsDelivr / GitHub Raw，零后台）+ 一键规则投稿\n"
-                            + "• 锤子宫格无缝细线卡片 + 第三方图标包适配\n"
-                            + "• 24 枚内置矢量分类图标 + 自定义相册图标\n"
-                            + "• 单手边缘把手防后台误杀 + 微信/支付宝自愿支持入口")
-                    .setNeutralButton("使用教程", (d, w) -> dialogs.showGuideChooser())
-                    .setPositiveButton("知道了", null)
+                    .setTitle((zh ? "智能分类抽屉 v" : "Smart Drawer v") + ver)
+                    .setMessage(zh ? ("纯原生 Java 11 · 零第三方依赖 · 极轻量应用分类增强插件\n\n• 双引擎：免 Key 离线词典（" + eng.getCategoryCount() + " 类 / " + eng.getExceptionCount() + " 特例 / " + eng.getTokenCount() + " 关键词）+ 可选大模型 AI 细分类\n• 手动云端词典同步（jsDelivr / GitHub Raw，零后台）+ 一键规则投稿\n• 锤子宫格无缝细线卡片 + 第三方图标包适配\n• 24 枚内置矢量分类图标 + 自定义相册图标\n• 单手边缘把手防后台误杀 + 微信/支付宝自愿支持入口") : ("Pure native Java 11 · zero third-party dependencies\n\n• Dual engine: offline dictionary (" + eng.getCategoryCount() + " cats / " + eng.getExceptionCount() + " exceptions / " + eng.getTokenCount() + " tokens) + optional BYOK AI\n• Manual HTTPS rule sync (jsDelivr / GitHub Raw) + opt-in contribution\n• Smartisan hairline grid + third-party icon packs\n• 24 built-in vector category icons + gallery images\n• Ergonomic floating edge handle + Android Keystore AES-256-GCM"))
+                    .setNeutralButton(zh ? "使用教程" : "User Guide", (d, w) -> dialogs.showGuideChooser())
+                    .setPositiveButton(I18n.t(activity, "知道了", "OK"), null)
                     .show();
         }, false);
         body.addView(g3);
@@ -1082,12 +1074,13 @@ final class SettingsSheetHelper {
         String model = modelEt.getText().toString().trim();
         String key = keyEt.getText().toString().trim();
         if (base.isEmpty() || model.isEmpty()) {
-            toast(activity, "请先填写接口地址和模型");
+            toast(activity, I18n.t(activity, "请先填写接口地址和模型", "Enter Base URL and Model first"));
             return;
         }
         testBtn.setEnabled(false);
         final long t0 = System.currentTimeMillis();
-        final AtomicReference<String> stage = new AtomicReference<>("准备中");
+        final boolean zh = I18n.isZh(activity);
+        final AtomicReference<String> stage = new AtomicReference<>(zh ? "准备中" : "Preparing");
         final AtomicBoolean done = new AtomicBoolean(false);
         final Handler h = new Handler(Looper.getMainLooper());
         final AiClient testClient = new AiClient();
@@ -1102,17 +1095,15 @@ final class SettingsSheetHelper {
                     if (done.compareAndSet(false, true)) {
                         testClient.cancelAsync();
                         testBtn.setEnabled(true);
-                        testBtn.setText("测试连接");
+                        testBtn.setText(I18n.t(activity, "测试连接", "Test Connection"));
                         new AlertDialog.Builder(activity, th.dialogThemeRes())
-                                .setTitle("连接测试超时")
-                                .setMessage("VPN状态：" + (vpnActive ? "已检测到 VPN" : "未检测到 VPN")
-                                        + "\n卡住阶段：" + stage.get() + "（已超过 38s）\n\n"
-                                        + "建议切换 VPN 节点或检查分流规则，或改用 DeepSeek / 通义千问 / 硅基流动。")
-                                .setPositiveButton("知道了", null).show();
+                                .setTitle(zh ? "连接测试超时" : "Connection Test Timed Out")
+                                .setMessage(zh ? ("VPN状态：" + (vpnActive ? "已检测到 VPN" : "未检测到 VPN") + "\n卡住阶段：" + stage.get() + "（已超过 38s）\n\n建议切换 VPN 节点或检查分流规则，或改用 DeepSeek / 通义千问 / 硅基流动。") : ("VPN: " + (vpnActive ? "Detected" : "Not detected") + "\nStuck at: " + stage.get() + " (>38s)\n\nCheck proxy/VPN routing or try another provider."))
+                                .setPositiveButton(I18n.t(activity, "知道了", "OK"), null).show();
                     }
                     return;
                 }
-                testBtn.setText("测试中 " + secs + "s…");
+                testBtn.setText((zh ? "测试中 " : "Testing ") + secs + "s…");
                 h.postDelayed(this, 500);
             }
         };
@@ -1123,7 +1114,7 @@ final class SettingsSheetHelper {
             try {
                 msg = testClient.diagnoseConnection(base, model, key, vpnActive, stage::set);
             } catch (Throwable t) {
-                msg = "测试异常：" + (t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
+                msg = (zh ? "测试异常：" : "Test error: ") + (t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
             }
             final String finalMsg = msg;
             activity.runOnUiThread(() -> {
@@ -1131,11 +1122,11 @@ final class SettingsSheetHelper {
                 h.removeCallbacksAndMessages(null);
                 if (!host.isAlive()) return;
                 testBtn.setEnabled(true);
-                testBtn.setText("测试连接");
+                testBtn.setText(I18n.t(activity, "测试连接", "Test Connection"));
                 new AlertDialog.Builder(activity, th.dialogThemeRes())
-                        .setTitle("连接诊断结果")
+                        .setTitle(zh ? "连接诊断结果" : "Connection Diagnostics")
                         .setMessage(finalMsg)
-                        .setPositiveButton("知道了", null)
+                        .setPositiveButton(I18n.t(activity, "知道了", "OK"), null)
                         .show();
             });
         }, "ai-diag-test").start();

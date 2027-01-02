@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/feiflyfly/SmartAppDrawer?style=flat-square&color=EA4335" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-34A853?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
   <a href="https://github.com/feiflyfly/SmartAppDrawer/stargazers"><img src="https://img.shields.io/github/stars/feiflyfly/SmartAppDrawer?style=flat-square&logo=github&color=FBBC04" alt="GitHub Stars" /></a>
-  <img src="https://img.shields.io/badge/APK-232KB-6366F1?style=flat-square" alt="APK 232KB" />
+  <img src="https://img.shields.io/badge/APK-248KB-6366F1?style=flat-square" alt="APK 248KB" />
 </p>
 
 <p align="center">
@@ -20,12 +20,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.7.0"><strong>⬇️ Download APK v2.7.0 (232 KB, free &amp; open source)</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.8.0"><strong>⬇️ Download APK v2.8.0 (248 KB, free &amp; open source)</strong></a>
 </p>
 
 | APK Size | Dependencies | Unit Tests | Offline Categories | AI Providers |
 | :---: | :---: | :---: | :---: | :---: |
-| **232 KB** | **0** | **78 passing** | **28** (99 exceptions · 724 tokens) | **8 presets** |
+| **248 KB** | **0** | **78 passing** | **28** (99 exceptions · 724 tokens) | **8 presets** |
 
 - **No Gradle, no bloat**: built directly via `build.sh` (`aapt2` → `javac` → `d8` → `zipalign` → `apksigner`) with JDK 11 and Android SDK (API 26–35).
 - **Offline-first dual engine**: instant on-device classification via `assets/default_rules.json`, plus optional BYOK / local Ollama streaming 3-way concurrent AI.
@@ -44,7 +44,7 @@
 | **Cross-purpose apps** | One app, one folder — endless dithering | **One app, many labels**: e.g. `Taobao Flash → Food Delivery + Shopping & Payment`, marked with a `••` badge |
 | **Summon & find** | Back to home → swipe pages → open folder → scan icons | **Edge floating window: one tap to open** + **pinyin / initials search** (type `zfb`, launch Alipay instantly) |
 | **Fixing mistakes** | Drag things around | **Long-press a category label** to delete / rename / merge in one tap |
-| **Size & purity** | Tens of MB, recommendation slots, splash ads, analytics SDKs | **Pure native Java 11 · zero third-party dependencies** (signed APK **232 KB**, incl. ~33 KB WebP sponsor QR codes), no ads, zero tracking |
+| **Size & purity** | Tens of MB, recommendation slots, splash ads, analytics SDKs | **Pure native Java 11 · zero third-party dependencies** (signed APK **248 KB**, incl. ~33 KB WebP sponsor QR codes), no ads, zero tracking |
 | **AI & privacy** | No AI, or forced upload to a vendor cloud | **Bring your own key / local Ollama with no key**, Keystore **AES-256-GCM** hardware encryption, excluded from cloud backup |
 
 ## Screenshots
@@ -79,7 +79,7 @@
 - **Fine-grained philosophy**: built-in rules for food delivery, dining, groceries, logistics, government & social security, bills, fitness, jobs, housing, tech communities, browsers and more; AI is encouraged to create precise new categories instead of forcing everything into "Life Services / Tools".
 - **One app, many categories**: e.g. `Meituan → Food Delivery · Dining`, `Chrome → Google · Browser`, with a `••` capsule badge for cross-category apps.
 - **Cheap to fix**: long-press a category label to delete / rename / merge / AI-refine it; long-press an app to remove it from a category; multi-select batch management, AI preview with checkboxes, one-tap undo.
-- **Fast & tiny**: pure Android SDK (Java 11), zero third-party dependencies (signed APK **232 KB**, incl. ~33 KB WebP sponsor QR codes and ~17 KB offline dictionary); search runs across **all** apps by default, with full-pinyin and initials search, Enter to launch.
+- **Fast & tiny**: pure Android SDK (Java 11), zero third-party dependencies (signed APK **248 KB**, incl. ~33 KB WebP sponsor QR codes and ~17 KB offline dictionary); search runs across **all** apps by default, with full-pinyin and initials search, Enter to launch.
 - **Streaming concurrent AI & diagnostics**: first batch fixes category naming (no "Food Delivery / Food Delivery Service" splits), then **3-way concurrency**; built-in DNS / TCP / TLS / HTTP diagnostics and high-confidence `known:` rule hints.
 - **Google-style visuals & presets**: four-color gradient vector icons, double-highlight frosted-glass cards, Android 12+ real wallpaper blur, light/dark adaptive; built-in "Best Visual (default) / Wallpaper Frosted / Minimal Pure" presets with one-tap restore.
 - **Ergonomic edge floating window & widgets**: Quick Settings tile, home-screen category widgets, and an edge floating window at a comfortable right-thumb position (64% down the right edge, 35% opacity, 88×5dp, 16dp minimum touch zone) — one tap to open, fast and handy, with live preview and adjustable color, opacity, length and width.
@@ -103,10 +103,10 @@
 
 ## Download & verification
 
-👉 **[Download the latest APK (v2.7.0)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.7.0)**
+👉 **[Download the latest APK (v2.8.0)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.8.0)**
 
 - System: **Android 8.0+** (`minSdk 26`, `targetSdk 35`)
-- Current version: `v2.7.0` (`com.zhao.appdrawer`, **232 KB** / `238,075` bytes, in-place upgrade from `v2.0–v2.6.8`, settings kept)
+- Current version: `v2.8.0` (`com.zhao.appdrawer`, **248 KB** / `254,459` bytes, in-place upgrade from `v2.0–v2.7.0`, settings kept)
 - Official release signing certificate SHA-256:
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
@@ -140,13 +140,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the exact CI rule-validator and `Core
 
 SmartAppDrawer intentionally uses a direct **`build.sh` pipeline (`aapt2` → `javac` → `d8` → `zipalign` → `apksigner`)** instead of Gradle or Kotlin:
 
-- **Zero third-party dependencies**: runtime links solely against the Android SDK (API 26–35) — no transitive dependency bloat, keeping the signed APK at **232 KB**.
+- **Zero third-party dependencies**: runtime links solely against the Android SDK (API 26–35) — no transitive dependency bloat, keeping the signed APK at **248 KB**.
 - **Fast, transparent builds**: no multi-hundred-MB Gradle daemon or plugin cache; every step from resource linking to APK signing is auditable and finishes in seconds.
 - **Easy reproducibility**: JDK 11 + Android SDK is all you need to inspect, modify, and build offline on Linux or macOS.
 
 ## Roadmap
 
-### Done (v2.7.0)
+### Done (v2.8.0)
+- [x] **Automatic system-language UI (v2.8.0)**: default English `res/values/strings.xml` + Simplified Chinese `res/values-zh/strings.xml` and zero-dep `I18n.java` localizing all screens, widgets, notifications, diagnostics, 4 virtual tabs, and 28 built-in categories while keeping stored IDs unchanged
 - [x] **xAI Grok preset & community/privacy docs (v2.7.0)**: added first-class **xAI Grok** (`https://api.x.ai/v1` / `grok-4.3`, 8 presets total) with legacy index migration; added `PRIVACY.md` / `PRIVACY.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, ROM compatibility matrix, dynamic badges, and structured Issue forms; `CoreLogicTest` expanded to **78 passing**
 - [x] **Pure-Transparent preset, shared local wallpaper & 4-step onboarding (v2.6.4–v2.6.8)**: added zero-mask / zero-border `纯透壁纸` preset with dark-shadowed white labels; upgraded `WallpaperBlurHelper` into a unified opaque engine shared across `壁纸透视` (StackBlur) and `纯透壁纸` (sharp original) so one pick works across all presets with zero ColorOS ghosting/black-halo flashes; replaced legacy dialogs with a modern 4-step bottom-sheet `OnboardingSheetHelper`
 - [x] **Offline StackBlur wallpaper, 120Hz crossfade & ClearGridView (v2.6.0–v2.6.3)**: zero-dep, permission-free `WallpaperBlurHelper` (~11ms StackBlur), in-place 220ms `CrossfadeBackgroundDrawable`, and `ClearGridView` per-frame clear eliminating immediate-scroll double-icon ghosting
@@ -164,7 +165,7 @@ SmartAppDrawer intentionally uses a direct **`build.sh` pipeline (`aapt2` → `j
 - [ ] Bigger offline rule dictionary to cut first-run AI token use
 - [ ] Material You dynamic color, category icon customization, haptics
 - [ ] New-app incremental prompts and encrypted WebDAV config sync
-- [ ] English UI, TalkBack labels, large-font layout
+- [ ] TalkBack accessibility labels and extra-large-font layout (English UI shipped in v2.8.0)
 - [ ] Unsigned APK build smoke test in GitHub Actions
 
 > Want a feature? Open an [Issue](https://github.com/feiflyfly/SmartAppDrawer/issues) or PR `assets/default_rules.json` directly!

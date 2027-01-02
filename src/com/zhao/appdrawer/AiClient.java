@@ -114,6 +114,14 @@ public class AiClient {
         return lower.contains("api.x.ai") || lower.contains("api.grok.com");
     }
 
+    private static boolean isZhLocale() {
+        return "zh".equalsIgnoreCase(Locale.getDefault().getLanguage());
+    }
+
+    private static String tr(String zh, String en) {
+        return isZhLocale() ? zh : en;
+    }
+
     public static boolean shouldRetryOnException(Throwable t) {
         if (t instanceof ConnectException
                 || t instanceof UnknownHostException
@@ -219,19 +227,20 @@ public class AiClient {
                                      boolean vpnActive, ProgressListener listener) {
         StringBuilder report = new StringBuilder();
         String chatUrl = buildChatUrl(baseUrl);
-        report.append("VPN状态：").append(vpnActive ? "已检测到 VPN" : "未检测到 VPN").append('\n');
+        report.append(tr("VPN状态：", "VPN status: "))
+                .append(vpnActive ? tr("已检测到 VPN", "VPN detected") : tr("未检测到 VPN", "No VPN detected")).append('\n');
 
         URL parsed;
         try {
             parsed = new URL(chatUrl);
         } catch (Exception e) {
-            return report.append("× 接口地址无效：").append(chatUrl).toString();
+            return report.append(tr("× 接口地址无效：", "× Invalid endpoint URL: ")).append(chatUrl).toString();
         }
         String host = parsed.getHost();
         int port = parsed.getPort() > 0 ? parsed.getPort() : ("https".equalsIgnoreCase(parsed.getProtocol()) ? 443 : 80);
 
         // Stage 1: DNS resolution (hard 4s cap because bionic DNS ignores HttpURLConnection timeout)
-        if (listener != null) listener.onStatus("DNS解析中");
+        if (listener != null) listener.onStatus(tr("DNS解析中", "Resolving DNS"));
         long tDns = System.currentTimeMillis();
         java.net.InetAddress[] addrs;
         java.util.concurrent.ExecutorService dnsPool = java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -241,36 +250,37 @@ public class AiClient {
             addrs = f.get(4, java.util.concurrent.TimeUnit.SECONDS);
             long dnsMs = System.currentTimeMillis() - tDns;
             String firstIp = (addrs != null && addrs.length > 0) ? addrs[0].getHostAddress() : "?";
-            report.append("✓ DNS 解析：").append(firstIp).append("（").append(dnsMs).append("ms）\n");
+            report.append(tr("✓ DNS 解析：", "✓ DNS resolved: ")).append(firstIp).append(" (").append(dnsMs).append("ms)\n");
         } catch (java.util.concurrent.TimeoutException e) {
-            return report.append("× DNS 解析超时（>4s）：").append(host)
+            return report.append(tr("× DNS 解析超时（>4s）：", "× DNS timed out (>4s): ")).append(host)
                     .append("\n\n").append(endpointHint(baseUrl)).toString();
         } catch (Throwable e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
-            return report.append("× DNS 解析失败：").append(cause.getMessage())
+            return report.append(tr("× DNS 解析失败：", "× DNS failed: ")).append(cause.getMessage())
                     .append("\n\n").append(endpointHint(baseUrl)).toString();
         } finally {
             dnsPool.shutdownNow();
         }
 
         // Stage 2: TCP reachability (hard 5s cap; local TUN VPN may ACK in 1ms)
-        if (listener != null) listener.onStatus("TCP连接" + port);
+        if (listener != null) listener.onStatus(tr("TCP连接", "TCP connect ") + port);
         long tTcp = System.currentTimeMillis();
         try (java.net.Socket sock = new java.net.Socket()) {
             sock.connect(new java.net.InetSocketAddress(addrs[0], port), 5000);
             long tcpMs = System.currentTimeMillis() - tTcp;
-            report.append("✓ TCP ").append(port).append(" 连通（").append(tcpMs).append("ms）\n");
+            report.append("✓ TCP ").append(port).append(tr(" 连通（", " connected (")).append(tcpMs).append("ms)\n");
         } catch (Throwable e) {
             long tcpMs = System.currentTimeMillis() - tTcp;
-            return report.append("× TCP ").append(port).append(" 连接失败（").append(tcpMs).append("ms）：")
+            return report.append("× TCP ").append(port).append(tr(" 连接失败（", " connect failed (")).append(tcpMs).append("ms): ")
                     .append(e.getClass().getSimpleName()).append(" - ").append(e.getMessage())
-                    .append("\n说明：域名能解析但端口连不通，通常是网络被拦截或代理未覆盖本应用。")
+                    .append(tr("\n说明：域名能解析但端口连不通，通常是网络被拦截或代理未覆盖本应用。",
+                            "\nNote: DNS resolved but port is unreachable. Network may be blocked or proxy excludes this app."))
                     .append("\n\n").append(endpointHint(baseUrl)).toString();
         }
 
         // Stage 2b: Real TLS handshake (proves VPN proxy node actually forwards traffic to host!)
         if ("https".equalsIgnoreCase(parsed.getProtocol())) {
-            if (listener != null) listener.onStatus("TLS握手中");
+            if (listener != null) listener.onStatus(tr("TLS握手中", "TLS handshake"));
             long tTls = System.currentTimeMillis();
             try (java.net.Socket raw = new java.net.Socket()) {
                 raw.connect(new java.net.InetSocketAddress(addrs[0], port), 5000);
@@ -285,21 +295,21 @@ public class AiClient {
                     ssl.setSSLParameters(sp);
                     ssl.startHandshake();
                     long tlsMs = System.currentTimeMillis() - tTls;
-                    report.append("✓ TLS 握手成功（").append(tlsMs).append("ms，")
-                            .append(ssl.getSession().getProtocol()).append("）\n");
+                    report.append(tr("✓ TLS 握手成功（", "✓ TLS handshake OK (")).append(tlsMs).append("ms, ")
+                            .append(ssl.getSession().getProtocol()).append(")\n");
                 }
             } catch (Throwable e) {
                 long tlsMs = System.currentTimeMillis() - tTls;
-                return report.append("× TLS 握手失败（").append(tlsMs).append("ms）：")
+                return report.append(tr("× TLS 握手失败（", "× TLS handshake failed (")).append(tlsMs).append("ms): ")
                         .append(e.getClass().getSimpleName()).append(" - ").append(e.getMessage())
-                        .append("\n说明：TCP 1ms 只是本地 VPN 接管了连接，但远程节点无法与 ").append(host)
-                        .append(" 完成加密握手。请切换 VPN 节点或检查分流规则！")
+                        .append(tr("\n说明：TCP 1ms 只是本地 VPN 接管了连接，但远程节点无法与 " + host + " 完成加密握手。请切换 VPN 节点或检查分流规则！",
+                                "\nNote: Fast local TCP may be intercepted by VPN, while the remote node failed TLS with " + host + ". Switch VPN node or check routing rules."))
                         .toString();
             }
         }
 
         // Stage 2c: Lightweight HTTP GET probe (verifies server RTT independently of model inference)
-        if (listener != null) listener.onStatus("HTTP探测中");
+        if (listener != null) listener.onStatus(tr("HTTP探测中", "Probing HTTP"));
         String probeUrl = isGeminiOpenAiEndpoint(baseUrl)
                 ? "https://generativelanguage.googleapis.com/v1beta/models"
                 : (baseUrl.endsWith("/") ? baseUrl + "models" : baseUrl + "/models");
@@ -318,17 +328,17 @@ public class AiClient {
             }
             int code = probeConn.getResponseCode();
             long httpMs = System.currentTimeMillis() - tHttp;
-            report.append("✓ HTTP 往返正常（").append(httpMs).append("ms，状态 ").append(code).append("）\n");
+            report.append(tr("✓ HTTP 往返正常（", "✓ HTTP probe OK (")).append(httpMs).append(tr("ms，状态 ", "ms, status ")).append(code).append(")\n");
         } catch (Throwable e) {
             long httpMs = System.currentTimeMillis() - tHttp;
-            report.append("! HTTP 探测异常（").append(httpMs).append("ms）：")
+            report.append(tr("! HTTP 探测异常（", "! HTTP probe error (")).append(httpMs).append("ms): ")
                     .append(e.getClass().getSimpleName()).append(" - ").append(e.getMessage()).append('\n');
         } finally {
             if (probeConn != null) try { probeConn.disconnect(); } catch (Throwable ignored) {}
         }
 
         // Stage 3: Actual HTTP API POST (single attempt, 20s read timeout, no temperature for Gemini 3+)
-        if (listener != null) listener.onStatus("等待模型回复");
+        if (listener != null) listener.onStatus(tr("等待模型回复", "Waiting for model"));
         long tApi = System.currentTimeMillis();
         try {
             String effort = preferredReasoningEffort(baseUrl, model);
@@ -337,11 +347,11 @@ public class AiClient {
             long apiMs = System.currentTimeMillis() - tApi;
             String clean = stripThinkingAndFences(resp);
             if (clean.length() > 40) clean = clean.substring(0, 40) + "…";
-            report.append("✓ 模型返回成功（").append(apiMs).append("ms）：").append(clean);
+            report.append(tr("✓ 模型返回成功（", "✓ Model replied (")).append(apiMs).append("ms): ").append(clean);
             return report.toString();
         } catch (Throwable e) {
             long apiMs = System.currentTimeMillis() - tApi;
-            return report.append("× 模型调用失败（").append(apiMs).append("ms）：")
+            return report.append(tr("× 模型调用失败（", "× Model request failed (")).append(apiMs).append("ms): ")
                     .append(e.getClass().getSimpleName()).append(" - ")
                     .append(e.getMessage() != null ? e.getMessage() : "").toString();
         }
@@ -353,7 +363,7 @@ public class AiClient {
                                  ProgressListener listener) throws Exception {
         String url = buildChatUrl(baseUrl);
         if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            throw new Exception("接口地址必须以 https:// 或 http:// 开头");
+            throw new Exception(tr("接口地址必须以 https:// 或 http:// 开头", "Endpoint URL must start with https:// or http://"));
         }
 
         boolean jsonMode = tryJsonMode;
@@ -362,12 +372,12 @@ public class AiClient {
         Exception lastErr = null;
 
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            if (cancelled) throw new IOException("已取消");
+            if (cancelled) throw new IOException(tr("已取消", "Cancelled"));
             try {
                 if (listener != null) {
                     listener.onStatus(attempt == 0
-                            ? (stream ? "正在连接接口（流式）…" : "正在连接接口…")
-                            : "正在第 " + (attempt + 1) + " 次尝试…");
+                            ? (stream ? tr("正在连接接口（流式）…", "Connecting (streaming)…") : tr("正在连接接口…", "Connecting…"))
+                            : tr("正在第 " + (attempt + 1) + " 次尝试…", "Retrying (attempt " + (attempt + 1) + ")…"));
                 }
                 return sendOnce(url, model, apiKey, prompt, jsonMode, stream, reasoningEffort, readTimeoutMs, listener);
             } catch (HttpStatusException e) {
@@ -391,7 +401,7 @@ public class AiClient {
                 }
                 if (e.code == 429 || e.code == 500 || e.code == 502 || e.code == 503 || e.code == 504) {
                     if (attempt + 1 < maxAttempts) {
-                        if (listener != null) listener.onStatus("服务商返回 HTTP " + e.code + "，2秒后重试…");
+                        if (listener != null) listener.onStatus(tr("服务商返回 HTTP " + e.code + "，2秒后重试…", "HTTP " + e.code + ", retrying in 2s…"));
                         sleepBackoff(attempt);
                         continue;
                     }
@@ -402,43 +412,47 @@ public class AiClient {
                 if (stream && attempt == 0 && maxAttempts > 1) {
                     // Some proxies buffer SSE streams; fallback to non-streaming once on timeout
                     stream = false;
-                    if (listener != null) listener.onStatus("流式响应超时，切换普通模式重试…");
+                    if (listener != null) listener.onStatus(tr("流式响应超时，切换普通模式重试…", "Stream timed out, retrying non-streaming…"));
                     continue;
                 }
                 if (attempt + 1 < maxAttempts) {
-                    if (listener != null) listener.onStatus("响应超时，正在重试…");
+                    if (listener != null) listener.onStatus(tr("响应超时，正在重试…", "Timed out, retrying…"));
                     sleepBackoff(attempt);
                     continue;
                 }
-                throw new Exception("请求超时（超过 " + (readTimeoutMs / 1000) + " 秒无响应）。" + endpointHint(baseUrl));
+                throw new Exception(tr("请求超时（超过 " + (readTimeoutMs / 1000) + " 秒无响应）。",
+                        "Request timed out (>" + (readTimeoutMs / 1000) + "s). ") + endpointHint(baseUrl));
             } catch (IOException e) {
                 if (cancelled) throw e;
                 lastErr = e;
                 if (!shouldRetryOnException(e)) {
-                    throw new Exception("无法连接服务商：" + e.getMessage() + "。" + endpointHint(baseUrl));
+                    throw new Exception(tr("无法连接服务商：", "Cannot reach provider: ") + e.getMessage() + " " + endpointHint(baseUrl));
                 }
                 if (attempt + 1 < maxAttempts) {
-                    if (listener != null) listener.onStatus("网络波动，2秒后重试…");
+                    if (listener != null) listener.onStatus(tr("网络波动，2秒后重试…", "Network hiccup, retrying in 2s…"));
                     sleepBackoff(attempt);
                     continue;
                 }
-                throw new Exception("网络错误：" + e.getMessage() + "。" + endpointHint(baseUrl));
+                throw new Exception(tr("网络错误：", "Network error: ") + e.getMessage() + " " + endpointHint(baseUrl));
             }
         }
-        throw lastErr != null ? lastErr : new Exception("请求失败");
+        throw lastErr != null ? lastErr : new Exception(tr("请求失败", "Request failed"));
     }
 
     private String endpointHint(String baseUrl) {
         if (isGeminiOpenAiEndpoint(baseUrl)) {
-            return "若在国内网络环境，请检查代理是否覆盖本应用，或改用 DeepSeek / 通义千问 / 硅基流动。";
+            return tr("若在国内网络环境，请检查代理是否覆盖本应用，或改用 DeepSeek / 通义千问 / 硅基流动。",
+                    "Check proxy/VPN routing for this app, or switch to DeepSeek / Qwen / SiliconFlow.");
         }
         if (isXaiEndpoint(baseUrl)) {
-            return "请确认网络代理可访问 api.x.ai，并检查 console.x.ai 账户额度与 API Key 是否有效。";
+            return tr("请确认网络代理可访问 api.x.ai，并检查 console.x.ai 账户额度与 API Key 是否有效。",
+                    "Verify access to api.x.ai and check your API key and credits at console.x.ai.");
         }
         if (baseUrl != null && (baseUrl.contains("127.0.0.1") || baseUrl.contains("localhost"))) {
-            return "请确认本地 Ollama 服务已启动。";
+            return tr("请确认本地 Ollama 服务已启动。", "Make sure your local Ollama server is running.");
         }
-        return "请检查网络或接口地址，也可点设置里的「测试连接」排查。";
+        return tr("请检查网络或接口地址，也可点设置里的「测试连接」排查。",
+                "Check your network or endpoint URL, or tap Test Connection in Settings.");
     }
 
     private String sendOnce(String urlStr, String model, String apiKey, String prompt,
@@ -525,7 +539,7 @@ public class AiClient {
         try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
             String line;
             while ((line = br.readLine()) != null) {
-                if (cancelled) throw new IOException("已取消");
+                if (cancelled) throw new IOException(tr("已取消", "Cancelled"));
                 String piece = extractSseDelta(line);
                 if (piece == null) continue;
                 if (DONE_SENTINEL.equals(piece)) break;
@@ -584,7 +598,7 @@ public class AiClient {
     private void sleepBackoff(int attempt) throws InterruptedException {
         long ms = Math.min(4000L, (long) Math.pow(2, attempt) * 1500L);
         for (long elapsed = 0; elapsed < ms; elapsed += 200L) {
-            if (cancelled) throw new InterruptedException("已取消");
+            if (cancelled) throw new InterruptedException(tr("已取消", "Cancelled"));
             Thread.sleep(Math.min(200L, ms - elapsed));
         }
     }
@@ -655,7 +669,7 @@ public class AiClient {
         String cleaned = stripThinkingAndFences(rawContent);
         String jsonStr = extractBalancedJsonObject(cleaned);
         if (jsonStr == null) {
-            throw new Exception("AI 返回内容无法解析为 JSON 对象，请重试");
+            throw new Exception(tr("AI 返回内容无法解析为 JSON 对象，请重试", "AI response could not be parsed as JSON. Please retry."));
         }
         JSONObject obj = new JSONObject(jsonStr);
         Map<String, List<String>> out = new LinkedHashMap<>();
@@ -716,7 +730,7 @@ public class AiClient {
         final int code;
         final String bodyLower;
         HttpStatusException(int code, String compactBody) {
-            super("服务商返回 HTTP " + code + (compactBody.isEmpty() ? "" : "：" + compactBody));
+            super(tr("服务商返回 HTTP ", "Provider returned HTTP ") + code + (compactBody.isEmpty() ? "" : (isZhLocale() ? "：" : ": ") + compactBody));
             this.code = code;
             this.bodyLower = compactBody.toLowerCase(Locale.ROOT);
         }

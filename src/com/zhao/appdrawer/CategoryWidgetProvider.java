@@ -54,7 +54,7 @@ public class CategoryWidgetProvider extends AppWidgetProvider {
         String cat = prefs.getWidgetCategory(appWidgetId);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_category);
-        views.setTextViewText(R.id.widget_title, cat);
+        views.setTextViewText(R.id.widget_title, I18n.displayCategory(context, cat));
 
         Intent openDrawer = new Intent(context, MainActivity.class);
         openDrawer.putExtra("tab", cat);

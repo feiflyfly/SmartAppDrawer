@@ -59,14 +59,14 @@ public class WidgetConfigActivity extends Activity {
         });
 
         TextView title = new TextView(this);
-        title.setText("选择小组件显示的分类");
+        title.setText(I18n.t(this, "选择小组件显示的分类", "Choose category for widget"));
         title.setTextSize(20);
         title.setTextColor(theme.colorText);
         title.setPadding(0, 0, 0, theme.dp(this, 12));
         root.addView(title);
 
         ListView list = new ListView(this);
-        list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, cats));
+        list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, I18n.displayCategories(this, cats)));
         list.setOnItemClickListener((p, v, pos, id) -> {
             prefs.setWidgetCategory(widgetId, cats.get(pos));
             AppWidgetManager mgr = AppWidgetManager.getInstance(this);
@@ -80,7 +80,7 @@ public class WidgetConfigActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         Button cancel = new Button(this);
-        cancel.setText("取消");
+        cancel.setText(I18n.t(this, "取消", "Cancel"));
         cancel.setOnClickListener(v -> finish());
         root.addView(cancel);
 

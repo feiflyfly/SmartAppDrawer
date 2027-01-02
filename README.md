@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-34A853?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
   <a href="https://github.com/feiflyfly/SmartAppDrawer/stargazers"><img src="https://img.shields.io/github/stars/feiflyfly/SmartAppDrawer?style=flat-square&logo=github&color=FBBC04" alt="GitHub Stars" /></a>
   <a href="https://github.com/feiflyfly/SmartAppDrawer/commits/main"><img src="https://img.shields.io/github/last-commit/feiflyfly/SmartAppDrawer?style=flat-square&color=4285F4" alt="Last Commit" /></a>
-  <img src="https://img.shields.io/badge/APK-232KB-6366F1?style=flat-square" alt="APK 232KB" />
+  <img src="https://img.shields.io/badge/APK-248KB-6366F1?style=flat-square" alt="APK 248KB" />
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.7.0"><strong>⬇️ 下载 APK v2.7.0（232 KB，开源免费）</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.8.0"><strong>⬇️ 下载 APK v2.8.0（248 KB，开源免费）</strong></a>
 </p>
 
 ---
@@ -36,7 +36,7 @@
 | **跨场景应用** | 分类死板，一个应用只能塞一个文件夹，总在纠结放哪 | **一应用多标签**：如 `淘宝闪购 → 外卖 + 购物支付`、`交管12123 → 政务社保 + 出行地图`，右上角 `••` 一目了然 |
 | **呼出与查找** | 回桌面 → 翻页 → 进文件夹 → 慢慢扫图标 | **边缘悬浮窗点一下快速打开** + **拼音/首字母搜索直启**（输入 `zfb` 秒开支付宝） |
 | **删改成本** | 误分类想改一下得拖来拖去 | **长按右侧标签一键删/改/合并**，多标签应用自动保留其余分类 |
-| **体积与纯净度** | 动辄几十 MB，夹带推荐位、开屏广告与统计 SDK | **纯原生 Java 11 · 零第三方依赖**（完整签名版 APK **232 KB**，含压缩 WebP 赞赏码约 33 KB），无广告零追踪 |
+| **体积与纯净度** | 动辄几十 MB，夹带推荐位、开屏广告与统计 SDK | **纯原生 Java 11 · 零第三方依赖**（完整签名版 APK **248 KB**，含压缩 WebP 赞赏码约 33 KB），无广告零追踪 |
 | **AI 与隐私** | 要么无 AI，要么强制上传数据到厂商云端 | **自带 Key / 本地 Ollama 免 Key**，Keystore **AES-256-GCM** 硬件加密，不进云备份 |
 
 ## 截图预览
@@ -82,7 +82,7 @@
 - **宁细勿粗的分类哲学**：内置外卖、餐饮美食、买菜生鲜、快递物流、政务社保、缴费通信、运动健康、求职招聘、房产租房、数码社区、浏览器等细分规则；AI 默认鼓励新建精准小类，拒绝把不同用途的应用强行塞进「生活服务 / 工具」。
 - **一应用多分类（允许重复）**：如 `淘宝闪购 → 外卖 · 购物支付`、`美团 → 外卖 · 餐饮美食`、`交管12123 → 政务社保 · 出行地图`、`Chrome → Google系列 · 浏览器`，卡片右上角 `••` 胶囊标识跨类应用。
 - **极低成本删改**：长按右侧分类标签即可一键删除 / 重命名 / 合并 / 用 AI 细分重排（多标签应用仅移除该标签，其余归入「其他」）；分类内长按应用可一键移出；支持多选批量管理、AI 预览勾选与一键撤销。
-- **极速与轻量**：纯 Android SDK（Java 11）零第三方依赖（完整签名版 APK **232 KB**，含压缩 WebP 赞赏二维码约 33 KB 与离线词典约 17 KB）；输入搜索词时默认跨「全部」应用检索（`已隐藏` 页除外），支持拼音全拼与首字母搜索回车直启。
+- **极速与轻量**：纯 Android SDK（Java 11）零第三方依赖（完整签名版 APK **248 KB**，含压缩 WebP 赞赏二维码约 33 KB 与离线词典约 17 KB）；输入搜索词时默认跨「全部」应用检索（`已隐藏` 页除外），支持拼音全拼与首字母搜索回车直启。
 - **流式并发 AI & 分阶段诊断**：多批次时首批先行统一定名（避免「外卖 / 外卖配送」同义分裂），后续 **3 路并发**；内置 DNS / TCP / TLS / HTTP 四段连接诊断与高置信度 `已知:` 规则提示。
 - **Google 风格质感与预设挡位**：Google 四色立体渐变矢量图标、双层高光毛玻璃卡片、单行等高自动省略、矢量顶部栏与搜索胶囊、右侧标签字阶分层、Android 12+ 真实壁纸模糊、深浅色自适应；内置「视觉最佳（默认）/ 壁纸毛玻璃 / 极简纯净」预设挡位与一键恢复默认。
 - **人体工学边缘悬浮窗 & 小组件**：Quick Settings 磁贴、桌面分类小组件与默认右下舒适握持位（右缘 64%、透明度 35%、88×5dp、隐形热区保底 16dp）的边缘悬浮窗（点一下快速打开、方便快捷），支持实时预览并自由调节颜色、透明度、长短与宽窄。
@@ -106,10 +106,10 @@
 
 ## 下载与校验
 
-👉 **[点此下载最新版 APK（v2.7.0）](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.7.0)**
+👉 **[点此下载最新版 APK（v2.8.0）](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.8.0)**
 
 - 支持系统：**Android 8.0+**（`minSdk 26`，`targetSdk 35`）
-- 当前版本：`v2.7.0`（`com.zhao.appdrawer`，**232 KB** / `238,075` bytes，可覆盖安装升级 `v2.0–v2.6.8`）
+- 当前版本：`v2.8.0`（`com.zhao.appdrawer`，**248 KB** / `254,459` bytes，可覆盖安装升级 `v2.0–v2.7.0`）
 - 作者官方 Release 签名证书 SHA-256：
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
@@ -138,20 +138,21 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 ```
 
 - 构建脚本不会内置任何默认密码；若 `keystore/appdrawer-release.jks` 不存在，将自动生成一份本地签名文件（**切勿提交 `.jks` 文件到 Git 仓库**）。
-- 构建产物位于 `dist/智能分类抽屉-v2.7.0.apk`（`232 KB`）。
+- 构建产物位于 `dist/智能分类抽屉-v2.8.0.apk`（`248 KB`）。
 - 核心逻辑单元测试：`tests/CoreLogicTest.java`（需配合 `org.json` 运行，涵盖 `RuleEngine`、`PinyinHelper` 与 `AiClient`，当前 **78 项**用例全部通过，详见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
 
 ### 为什么不用 Gradle？
 
 本项目故意采用 **`build.sh` 直接调用 `aapt2` → `javac` → `d8` → `zipalign` → `apksigner`** 的极简原生流水线，而没有引入 Gradle / Kotlin：
 
-- **零第三方依赖**：运行时仅依赖标准 Android SDK（API 26–35），没有传递依赖与供应链膨胀，完整签名 APK 仅 **232 KB**。
+- **零第三方依赖**：运行时仅依赖标准 Android SDK（API 26–35），没有传递依赖与供应链膨胀，完整签名 APK 仅 **248 KB**。
 - **构建秒级透明**：无需下载数百 MB 的 Gradle Daemon 与缓存，从资源编译到签名每一步均可直接审计、几秒内完成。
 - **极易复现**：只需 JDK 11 + Android SDK 即可在任意 Linux / macOS 环境离线构建（也降低了开源审计与二次定制门槛）。
 
 ## Roadmap / 待办事项
 
-### 已完成（v2.7.0）
+### 已完成（v2.8.0）
+- [x] **中英双语自动跟随系统语言（v2.8.0）**：新增零依赖 `I18n.java` 与 `res/values/`（English 默认）+ `res/values-zh/`（简体中文），完整本地化主界面、4 标签设置、更多工具、4 步新手引导、小组件、边缘把手通知、连接诊断及全部 4 个虚拟标签 / 28 个内置分类显示名（底层存储键保持不变，覆盖升级无损）
 - [x] **xAI Grok 预设与社区/隐私文档体系（v2.7.0）**：新增 **xAI Grok**（`https://api.x.ai/v1` / `grok-4.3`，预设扩至 8 组）与老用户配置无感迁移；补齐 `PRIVACY.md` / `PRIVACY.en.md`、`CHANGELOG.md`、`CONTRIBUTING.md`、ROM 兼容性矩阵、动态徽章与结构化 Issue 表单；`CoreLogicTest` 扩充至 **78 项全部通过**
 - [x] **「纯透壁纸」预设、全预设通用壁纸与 4 步新版引导（v2.6.4–v2.6.8）**：新增零蒙版 / 零边框「纯透壁纸」预设（白色字加深色投影，花壁纸可读）；升级 `WallpaperBlurHelper` 为「原图纯透 + 离线 StackBlur」统一实心引擎，选一次本地图在「壁纸透视 / 纯透壁纸」间自动复用无需重选，配合 `windowIsTranslucent` 与 220ms 兜底轻过渡告别桌面残影与黑底光晕；新增 4 步底部卡片新手引导 `OnboardingSheetHelper`
 - [x] **本地离线高斯模糊壁纸与 120Hz 无感切换（v2.6.0–v2.6.3）**：新增零依赖、免存储权限的 `WallpaperBlurHelper`（StackBlur，420×910 仅 11ms）与 `CrossfadeBackgroundDrawable` 220ms 原地平滑过渡；新增 `ClearGridView` 逐帧显式清理，彻底根除刚启动立即滑动时的双图标重影
@@ -169,7 +170,7 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 - [ ] **扩充本地离线规则词典**：持续完善国产与开源高频应用规则，降低首次分类对 AI Token 的依赖
 - [ ] **视觉与交互进阶**：适配 Material You 动态取色、分类图标定制与侧滑触感反馈
 - [ ] **新装应用增量提示与云备份**：自动识别新安装 / 卸载应用并一键补分类，探索 WebDAV 加密同步配置
-- [ ] **国际化与无障碍优化**：补全英文界面、TalkBack 无障碍朗读标签及大字号排版适配
+- [ ] **无障碍与大字号优化**：补全更多 TalkBack 无障碍朗读标签及超大字号排版适配（英文界面已于 v2.8.0 完成）
 - [ ] **CI 自动构建签名 APK 校验**：在现有规则校验与单元测试之外，探索无私钥编译验证
 
 > 有特别想要的功能？欢迎在 [Issues](https://github.com/feiflyfly/SmartAppDrawer/issues) 提建议，或者直接给 `assets/default_rules.json` 提 PR！

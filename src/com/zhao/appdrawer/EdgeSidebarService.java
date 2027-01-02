@@ -77,7 +77,7 @@ public class EdgeSidebarService extends Service {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null && Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(
-                        CHANNEL_ID, "边缘侧滑把手保活", NotificationManager.IMPORTANCE_MIN);
+                        CHANNEL_ID, I18n.t(this, "边缘侧滑把手保活", "Edge handle keep-alive"), NotificationManager.IMPORTANCE_MIN);
                 ch.setShowBadge(false);
                 ch.setSound(null, null);
                 ch.enableVibration(false);
@@ -92,8 +92,8 @@ public class EdgeSidebarService extends Service {
                     ? new Notification.Builder(this, CHANNEL_ID)
                     : new Notification.Builder(this);
             nb.setSmallIcon(R.drawable.ic_tile_drawer)
-                    .setContentTitle("智能分类 · 边缘把手已就绪")
-                    .setContentText("侧滑屏幕边缘即可随时呼出应用抽屉")
+                    .setContentTitle(I18n.t(this, "智能分类 · 边缘把手已就绪", "Smart Drawer · Edge handle ready"))
+                    .setContentText(I18n.t(this, "侧滑屏幕边缘即可随时呼出应用抽屉", "Swipe from the screen edge anytime to open the drawer"))
                     .setOngoing(true)
                     .setContentIntent(pi);
 

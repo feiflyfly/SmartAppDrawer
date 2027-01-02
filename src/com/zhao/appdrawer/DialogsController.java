@@ -152,24 +152,24 @@ final class DialogsController {
         int count = 0;
         int wechatQr = activity.getResources().getIdentifier("qr_wechat", "drawable", activity.getPackageName());
         if (wechatQr != 0) {
-            box.addView(actionButton("打开微信赞赏 / 收款码", v -> showQrDialog("微信支持", wechatQr)));
+            box.addView(actionButton(t("打开微信赞赏 / 收款码", "WeChat Tip QR"), v -> showQrDialog(t("微信支持", "WeChat Support"), wechatQr)));
             count++;
         }
         int alipayQr = activity.getResources().getIdentifier("qr_alipay", "drawable", activity.getPackageName());
         if (alipayQr != 0) {
-            box.addView(actionButton("打开支付宝赞赏 / 收款码", v -> showQrDialog("支付宝支持", alipayQr)));
+            box.addView(actionButton(t("打开支付宝赞赏 / 收款码", "Alipay Tip QR"), v -> showQrDialog(t("支付宝支持", "Alipay Support"), alipayQr)));
             count++;
         }
         String sponsorGithub = activity.getString(R.string.sponsor_github_url);
-        String sponsorLabel = sponsorGithub.contains("github.com/sponsors") ? "GitHub Sponsors" : "前往 GitHub 支持项目";
+        String sponsorLabel = sponsorGithub.contains("github.com/sponsors") ? "GitHub Sponsors" : t("前往 GitHub 支持项目", "Support on GitHub");
         count += addSponsorLinkButton(box, sponsorLabel, sponsorGithub);
-        count += addSponsorLinkButton(box, "爱发电支持", activity.getString(R.string.sponsor_afdian_url));
+        count += addSponsorLinkButton(box, t("爱发电支持", "Afdian"), activity.getString(R.string.sponsor_afdian_url));
         count += addSponsorLinkButton(box, "Buy Me a Coffee", activity.getString(R.string.sponsor_coffee_url));
-        count += addSponsorLinkButton(box, "前往 GitHub 仓库点 Star", activity.getString(R.string.github_repo_url));
+        count += addSponsorLinkButton(box, t("前往 GitHub 仓库点 Star", "Star on GitHub"), activity.getString(R.string.github_repo_url));
 
         if (count == 0) {
             TextView hint = new TextView(activity);
-            hint.setText("当前为未配置链接的开源模板构建。\n\n如果你是作者，发布前只需：\n1. 在 res/values/strings.xml 中填写 GitHub / 爱发电 / Buy Me a Coffee 链接；\n2. 可选：放入 res/drawable/qr_wechat.webp（或 .png）与 qr_alipay.webp（或 .jpg），重新构建即可自动显示赞赏码。\n（留空则不会显示任何无效链接。）");
+            hint.setText(t("当前为未配置链接的开源模板构建。\n\n如果你是作者，发布前只需：\n1. 在 res/values/strings.xml 中填写 GitHub / 爱发电 / Buy Me a Coffee 链接；\n2. 可选：放入 res/drawable/qr_wechat.webp（或 .png）与 qr_alipay.webp（或 .jpg），重新构建即可自动显示赞赏码。\n（留空则不会显示任何无效链接。）", "No sponsor links are configured in this template build. Fill in strings.xml before releasing."));
             hint.setTextSize(12.5f);
             hint.setTextColor(th.colorSub);
             hint.setLineSpacing(th.dp(activity, 2), 1.12f);
@@ -178,9 +178,9 @@ final class DialogsController {
 
         ScrollView sv = new ScrollView(activity);
         sv.addView(box);
-        builder().setTitle("支持作者 / 请喝杯咖啡")
+        builder().setTitle(t("支持作者 / 请喝杯咖啡", "Support the Developer"))
                 .setView(sv)
-                .setPositiveButton("知道了", null)
+                .setPositiveButton(t("知道了", "OK"), null)
                 .show();
     }
 
@@ -247,14 +247,14 @@ final class DialogsController {
         iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         int width = th.dp(activity, 250);
         box.addView(iv, new LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView tip = subLabel("可截图后在对应 App 中扫一扫，感谢支持！");
+        TextView tip = subLabel(t("可截图后在对应 App 中扫一扫，感谢支持！", "Screenshot and scan in the corresponding app. Thank you!"));
         tip.setGravity(Gravity.CENTER);
         box.addView(tip);
         ScrollView sv = new ScrollView(activity);
         sv.addView(box);
         builder().setTitle(title)
                 .setView(sv)
-                .setPositiveButton("关闭", null)
+                .setPositiveButton(t("关闭", "Close"), null)
                 .show();
     }
 
@@ -264,20 +264,18 @@ final class DialogsController {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.startActivity(intent);
         } catch (Throwable e) {
-            toast("无法打开链接：" + url);
+            toast(t("无法打开链接：", "Cannot open link: ") + url);
         }
     }
 
     // ---- 2.5 No-Key Friendly Fallback & Free Key Guide ----
     void showNoApiKeyGuide() {
-        builder().setTitle("未填写 API Key · 仍可免费使用")
-                .setMessage("软件已内置本地离线规则（覆盖 500+ 常见应用），不填 Key 也已自动分好大部分软件。\n\n"
-                        + "如需用 AI 对剩余小众应用做精细多标签分类：\n"
-                        + "• 可直接免费领取一个 API Key（硅基流动 / 魔搭 / Gemini，1 分钟搞定）\n"
-                        + "• 或先点「用本地规则重分」立即刷新")
-                .setPositiveButton("免费领 Key", (d, w) -> showFreeKeyProvidersDialog())
-                .setNeutralButton("用本地规则重分", (d, w) -> host.runLocalRuleReclassify())
-                .setNegativeButton("去填 Key", (d, w) -> showSettings())
+        builder().setTitle(t("未填写 API Key · 仍可免费使用", "No API Key · Still Works Offline"))
+                .setMessage(t("软件已内置本地离线规则，不填 Key 也已自动分好大部分常见应用。\n\n如需用 AI 对剩余小众应用做精细多标签分类：\n• 可直接免费领取一个 API Key（硅基流动 / 魔搭 / Gemini，1 分钟搞定）\n• 或先点「用本地规则重分」立即刷新",
+                        "Built-in offline rules already sort most common apps without an API key.\n\nTo refine niche apps with AI:\n• Grab a free API key (Gemini / SiliconFlow / ModelScope) or use local Ollama\n• Or tap Re-sort Offline to refresh immediately."))
+                .setPositiveButton(t("免费领 Key", "Free Key Guide"), (d, w) -> showFreeKeyProvidersDialog())
+                .setNeutralButton(t("用本地规则重分", "Re-sort Offline"), (d, w) -> host.runLocalRuleReclassify())
+                .setNegativeButton(t("去填 Key", "Open Settings"), (d, w) -> showSettings())
                 .show();
     }
 
@@ -286,34 +284,34 @@ final class DialogsController {
         LinearLayout box = dialogContainer();
 
         TextView intro = new TextView(activity);
-        intro.setText("以下服务均提供免费额度，点击即可打开官网领 Key，或一键切好对应预设：");
+        intro.setText(t("以下服务均提供免费额度，点击即可打开官网领 Key，或一键切好对应预设：", "These providers offer free tiers or run locally with no key:"));
         intro.setTextSize(13f);
         intro.setTextColor(th.colorText);
         intro.setPadding(0, 0, 0, th.dp(activity, 10));
         box.addView(intro);
 
         addFreeProviderCard(box,
-                "1. 硅基流动 SiliconFlow（国内推荐）",
-                "注册送免费体验额度，7B/8B 模型长期免费、国内直连极快。",
+                t("1. 硅基流动 SiliconFlow（国内推荐）", "1. SiliconFlow"),
+                t("注册送免费体验额度，7B/8B 模型长期免费、国内直连极快。", "Free starter quota and free 7B/8B models with fast latency."),
                 3, "https://cloud.siliconflow.cn/");
         addFreeProviderCard(box,
-                "2. 魔搭 ModelScope（零门槛）",
-                "绑定账号每日免费 API 调用次数，国内直连无需特殊网络。",
+                t("2. 魔搭 ModelScope（零门槛）", "2. ModelScope"),
+                t("绑定账号每日免费 API 调用次数，国内直连无需特殊网络。", "Daily free API calls with an account."),
                 4, "https://modelscope.cn/my/myaccesstoken");
         addFreeProviderCard(box,
                 "3. Google Gemini（AI Studio）",
-                "官方提供免费额度层（gemini-3.1-flash-lite），适合有网络环境。",
+                t("官方提供免费额度层（gemini-3.1-flash-lite），适合有网络环境。", "Official free tier (gemini-3.1-flash-lite) via Google AI Studio."),
                 0, "https://aistudio.google.com/apikey");
         addFreeProviderCard(box,
-                "4. 本地 Ollama（完全免 Key）",
-                "局域网连电脑本地模型，零费用、零数据外传。",
+                t("4. 本地 Ollama（完全免 Key）", "4. Local Ollama (No Key)"),
+                t("局域网连电脑本地模型，零费用、零数据外传。", "Connect to your local machine — zero cost, fully offline."),
                 5, "https://ollama.com/");
 
         ScrollView sv = new ScrollView(activity);
         sv.addView(box);
-        builder().setTitle("1 分钟免费获取 API Key")
+        builder().setTitle(t("1 分钟免费获取 API Key", "Get a Free API Key"))
                 .setView(sv)
-                .setPositiveButton("关闭", null)
+                .setPositiveButton(t("关闭", "Close"), null)
                 .show();
     }
 
@@ -345,13 +343,13 @@ final class DialogsController {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         Button openBtn = new Button(activity);
-        openBtn.setText("打开官网领 Key");
+        openBtn.setText(t("打开官网领 Key", "Open Console"));
         openBtn.setAllCaps(false);
         openBtn.setOnClickListener(v -> openExternalUrl(url));
         row.addView(openBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         Button pickBtn = new Button(activity);
-        pickBtn.setText("选用此预设");
+        pickBtn.setText(t("选用此预设", "Use Preset"));
         pickBtn.setAllCaps(false);
         pickBtn.setTextColor(th.colorAccent);
         pickBtn.setOnClickListener(v -> {
@@ -363,7 +361,7 @@ final class DialogsController {
                     prefs.getAiInstruction(),
                     prefs.isAiJsonMode(),
                     prefs.isAiIncremental());
-            toast("已切换到 " + AiClient.PROVIDER_NAMES[providerIdx]);
+            toast(t("已切换到 ", "Switched to ") + I18n.providerName(activity, providerIdx));
             showSettings();
         });
         row.addView(pickBtn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -378,10 +376,10 @@ final class DialogsController {
     // ---- 2.6 Onboarding, Illustrated Guide & Update Checker ----
     void showGuideChooser() {
         String[] items = {
-                "查看 4 步新手引导（应用内速览）",
-                "打开在线图文教程（含 4 张高清图卡）"
+                t("查看 4 步新手引导（应用内速览）", "Replay 4-step quick tour"),
+                t("打开在线图文教程（含 4 张高清图卡）", "Open online user guide")
         };
-        builder().setTitle("使用教程")
+        builder().setTitle(t("使用教程", "User Guide"))
                 .setItems(items, (d, which) -> {
                     if (which == 0) {
                         showOnboardingGuide(true);
@@ -391,7 +389,7 @@ final class DialogsController {
                         openExternalUrl(repo + "/blob/main/docs/USER_GUIDE.md");
                     }
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(t("关闭", "Close"), null)
                 .show();
     }
 
@@ -405,9 +403,9 @@ final class DialogsController {
         final String releasesPage = repo + "/releases";
         final String currentVer = getAppVersionName();
 
-        AlertDialog loading = builder().setTitle("检查更新")
-                .setMessage("正在连接 GitHub 查询最新版本…")
-                .setNegativeButton("取消", null)
+        AlertDialog loading = builder().setTitle(t("检查更新", "Check for Updates"))
+                .setMessage(t("正在连接 GitHub 查询最新版本…", "Checking GitHub Releases…"))
+                .setNegativeButton(t("取消", "Cancel"), null)
                 .show();
 
         new Thread(() -> {
@@ -455,18 +453,17 @@ final class DialogsController {
                     if (!host.isAlive() || !loading.isShowing()) return;
                     loading.dismiss();
                     if (newer) {
-                        builder().setTitle("发现新版本 " + finalTag)
-                                .setMessage("当前版本：v" + currentVer + "\n最新版本：" + finalTag
-                                        + (shortNotes.isEmpty() ? "" : "\n\n更新内容：\n" + shortNotes))
-                                .setPositiveButton("前往下载更新", (d, w) -> openExternalUrl(finalDownload))
-                                .setNeutralButton("查看发布页", (d, w) -> openExternalUrl(finalPage))
-                                .setNegativeButton("暂不更新", null)
+                        builder().setTitle(t("发现新版本 ", "Update Available: ") + finalTag)
+                                .setMessage(I18n.isZh(activity) ? ("当前版本：v" + currentVer + "\n最新版本：" + finalTag + (shortNotes.isEmpty() ? "" : "\n\n更新内容：\n" + shortNotes)) : ("Current: v" + currentVer + "\nLatest: " + finalTag + (shortNotes.isEmpty() ? "" : "\n\nNotes:\n" + shortNotes)))
+                                .setPositiveButton(t("前往下载更新", "Download"), (d, w) -> openExternalUrl(finalDownload))
+                                .setNeutralButton(t("查看发布页", "Release Page"), (d, w) -> openExternalUrl(finalPage))
+                                .setNegativeButton(t("暂不更新", "Later"), null)
                                 .show();
                     } else {
-                        builder().setTitle("已是最新版本")
-                                .setMessage("当前版本 v" + currentVer + " 已是最新（GitHub 最新：" + finalTag + "）。")
-                                .setNeutralButton("打开 Releases 页面", (d, w) -> openExternalUrl(finalPage))
-                                .setPositiveButton("知道了", null)
+                        builder().setTitle(t("已是最新版本", "Up to Date"))
+                                .setMessage(I18n.isZh(activity) ? ("当前版本 v" + currentVer + " 已是最新（GitHub 最新：" + finalTag + "）。") : ("You are on the latest version v" + currentVer + " (GitHub: " + finalTag + ")."))
+                                .setNeutralButton(t("打开 Releases 页面", "Open Releases"), (d, w) -> openExternalUrl(finalPage))
+                                .setPositiveButton(t("知道了", "OK"), null)
                                 .show();
                     }
                 });
@@ -474,10 +471,10 @@ final class DialogsController {
                 activity.runOnUiThread(() -> {
                     if (!host.isAlive() || !loading.isShowing()) return;
                     loading.dismiss();
-                    builder().setTitle("检查更新失败")
-                            .setMessage("无法连接到 GitHub（" + e.getMessage() + "）。\n你也可以直接在浏览器打开 Releases 页面查看最新安装包。")
-                            .setPositiveButton("打开 Releases 页面", (d, w) -> openExternalUrl(releasesPage))
-                            .setNegativeButton("关闭", null)
+                    builder().setTitle(t("检查更新失败", "Update Check Failed"))
+                            .setMessage(I18n.isZh(activity) ? ("无法连接到 GitHub（" + e.getMessage() + "）。\n你也可以直接在浏览器打开 Releases 页面查看最新安装包。") : ("Could not reach GitHub (" + e.getMessage() + ").\nYou can open the Releases page in your browser."))
+                            .setPositiveButton(t("打开 Releases 页面", "Open Releases"), (d, w) -> openExternalUrl(releasesPage))
+                            .setNegativeButton(t("关闭", "Close"), null)
                             .show();
                 });
             } finally {
@@ -537,12 +534,12 @@ final class DialogsController {
             }
         }
         String title = targets.size() == 1
-                ? "编辑「" + targets.get(0).label + "」标签（可多选）"
-                : "将选中的 " + targets.size() + " 个应用设为分类";
+                ? (I18n.isZh(activity) ? ("编辑「" + targets.get(0).label + "」标签（可多选）") : ("Edit labels for " + targets.get(0).label))
+                : (I18n.isZh(activity) ? ("将选中的 " + targets.size() + " 个应用设为分类") : ("Set labels for " + targets.size() + " apps"));
 
         builder().setTitle(title)
-                .setMultiChoiceItems(allCats.toArray(new String[0]), checked, (d, which, isC) -> checked[which] = isC)
-                .setNeutralButton("＋ 新建分类", (d, w) -> promptNewCategory(name -> {
+                .setMultiChoiceItems(I18n.displayCategories(activity, allCats), checked, (d, which, isC) -> checked[which] = isC)
+                .setNeutralButton(t("＋ 新建分类", "+ New Category"), (d, w) -> promptNewCategory(name -> {
                     prefs.unDismissCategory(name);
                     List<String> order = prefs.getCategoryOrder(host.getRepo().getRuleEngine(), host.getAllApps());
                     if (!order.contains(name)) {
@@ -557,10 +554,10 @@ final class DialogsController {
                     }
                     host.getRepo().reResolveAllCategories(host.getAllApps());
                     host.onDataChanged(true);
-                    toast("已加入「" + name + "」");
+                    toast(t("已加入「" + name + "」", "Added to " + I18n.displayCategory(activity, name)));
                     if (onDone != null) onDone.run();
                 }))
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton(t("保存", "Save"), (d, w) -> {
                     List<String> chosen = new ArrayList<>();
                     for (int i = 0; i < allCats.size(); i++) {
                         if (checked[i]) chosen.add(allCats.get(i));
@@ -572,11 +569,11 @@ final class DialogsController {
                     host.getRepo().reResolveAllCategories(host.getAllApps());
                     host.onDataChanged(true);
                     toast(targets.size() == 1
-                            ? targets.get(0).label + " → " + String.join(" · ", chosen)
-                            : "已更新 " + targets.size() + " 个应用");
+                            ? targets.get(0).label + " → " + String.join(" · ", I18n.displayCategories(activity, chosen))
+                            : (I18n.isZh(activity) ? ("已更新 " + targets.size() + " 个应用") : ("Updated " + targets.size() + " apps")));
                     if (onDone != null) onDone.run();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(t("取消", "Cancel"), null)
                 .show();
     }
 
@@ -591,11 +588,11 @@ final class DialogsController {
             for (AppItem a : host.getAllApps()) {
                 if (!a.hidden && a.hasCategory(cat)) count++;
             }
-            items[i] = cat + "（" + count + "）";
+            items[i] = I18n.displayCategory(activity, cat) + (I18n.isZh(activity) ? ("（" + count + "）") : (" (" + count + ")"));
         }
-        items[order.size()] = "＋ 新建分类…";
+        items[order.size()] = t("＋ 新建分类…", "+ New category…");
 
-        builder().setTitle("分类管理")
+        builder().setTitle(t("分类管理", "Manage Categories"))
                 .setItems(items, (d, which) -> {
                     if (which == order.size()) {
                         promptNewCategory(name -> {
@@ -603,14 +600,14 @@ final class DialogsController {
                             if (!order.contains(name)) order.add(name);
                             prefs.saveCategoryOrder(order);
                             host.onDataChanged(true);
-                            toast("已新建分类：" + name);
+                            toast(t("已新建分类：", "Created category: ") + name);
                             showCategoryManager();
                         });
                     } else {
                         showSingleCategoryActions(order, which);
                     }
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(t("关闭", "Close"), null)
                 .show();
     }
 
@@ -634,72 +631,78 @@ final class DialogsController {
             if (!a.hidden && a.hasCategory(cat)) count++;
         }
         List<String> opts = new ArrayList<>();
-        opts.add("设置分类图标（内置 / 相册图片）");
-        if (count > 0) opts.add("用 AI 细分重排此分类（" + count + " 个）");
-        if (!RuleEngine.CAT_OTHER.equals(cat)) {
-            opts.add("一键删除分类（重复项仅移除标签，其余归「其他」）");
-        }
-        opts.add("重命名");
-        opts.add("合并到其他分类…");
-        if (index > 0) opts.add("上移一位");
-        if (index < order.size() - 1) opts.add("下移一位");
+        String catDisp = I18n.displayCategory(activity, cat);
+        String optIcon = t("设置分类图标（内置 / 相册图片）", "Set icon (built-in / gallery)");
+        String optAi = I18n.isZh(activity) ? ("用 AI 细分重排此分类（" + count + " 个）") : ("Refine with AI (" + count + ")");
+        String optDel = t("一键删除分类（重复项仅移除标签，其余归「其他」）", "Delete category (keep multi-tagged apps)");
+        String optRename = t("重命名", "Rename");
+        String optMerge = t("合并到其他分类…", "Merge into another…");
+        String optUp = t("上移一位", "Move up");
+        String optDown = t("下移一位", "Move down");
+        opts.add(optIcon);
+        if (count > 0) opts.add(optAi);
+        if (!RuleEngine.CAT_OTHER.equals(cat)) opts.add(optDel);
+        opts.add(optRename);
+        opts.add(optMerge);
+        if (index > 0) opts.add(optUp);
+        if (index < order.size() - 1) opts.add(optDown);
 
-        builder().setTitle("管理「" + cat + "」（" + count + "）")
+        builder().setTitle(I18n.isZh(activity) ? ("管理「" + catDisp + "」（" + count + "）") : ("Manage \"" + catDisp + "\" (" + count + ")"))
                 .setItems(opts.toArray(new String[0]), (d, which) -> {
                     String pick = opts.get(which);
-                    if (pick.startsWith("设置分类图标")) {
+                    if (pick.equals(optIcon)) {
                         showCategoryIconPicker(cat);
-                    } else if (pick.startsWith("用 AI 细分重排")) {
+                    } else if (pick.equals(optAi)) {
                         activity.startAiClassifyForCategory(cat);
-                    } else if (pick.startsWith("一键删除分类")) {
+                    } else if (pick.equals(optDel)) {
                         int n = prefs.dissolveCategory(cat, host.getRepo().getRuleEngine(), host.getAllApps());
                         host.getRepo().reResolveAllCategories(host.getAllApps());
                         host.onDataChanged(true);
-                        toast("已删除「" + cat + "」（涉及 " + n + " 个应用，重复项保留原分类）");
-                    } else if ("重命名".equals(pick)) {
-                        EditText et = field("新名称（1-12字）", cat, false);
-                        builder().setTitle("重命名「" + cat + "」")
+                        toast(I18n.isZh(activity) ? ("已删除「" + catDisp + "」（涉及 " + n + " 个应用，重复项保留原分类）") : ("Deleted \"" + catDisp + "\" (" + n + " apps updated)"));
+                    } else if (pick.equals(optRename)) {
+                        EditText et = field(t("新名称（1-12字）", "New name (1-12 chars)"), cat, false);
+                        builder().setTitle(t("重命名「" + catDisp + "」", "Rename \"" + catDisp + "\""))
                                 .setView(et)
-                                .setPositiveButton("确定", (d2, w2) -> {
+                                .setPositiveButton(t("确定", "OK"), (d2, w2) -> {
                                     String nn = et.getText().toString().trim();
                                     if (!RuleEngine.isValidCategory(nn)) {
-                                        toast("名称需为 1-12 字，且不能是保留标签");
+                                        toast(t("名称需为 1-12 字，且不能是保留标签", "Name must be 1-12 chars and not reserved"));
                                         return;
                                     }
                                     prefs.renameCategory(cat, nn, host.getRepo().getRuleEngine(), host.getAllApps());
                                     host.getRepo().reResolveAllCategories(host.getAllApps());
                                     host.onDataChanged(true);
-                                    toast("已重命名为：" + nn);
+                                    toast(t("已重命名为：", "Renamed to: ") + nn);
                                 })
-                                .setNegativeButton("取消", null)
+                                .setNegativeButton(t(t("取消", "Cancel"), "Cancel"), null)
                                 .show();
-                    } else if ("合并到其他分类…".equals(pick)) {
+                    } else if (pick.equals(optMerge)) {
                         List<String> targets = new ArrayList<>(order);
                         targets.remove(cat);
                         if (targets.isEmpty()) targets.add(RuleEngine.CAT_OTHER);
-                        builder().setTitle("将「" + cat + "」内应用移至：")
-                                .setItems(targets.toArray(new String[0]), (d2, w2) -> {
+                        builder().setTitle(t("将「" + catDisp + "」内应用移至：", "Move apps from \"" + catDisp + "\" to:"))
+                                .setItems(I18n.displayCategories(activity, targets), (d2, w2) -> {
                                     String target = targets.get(w2);
                                     prefs.deleteOrMergeCategory(cat, target, host.getRepo().getRuleEngine(), host.getAllApps());
                                     host.getRepo().reResolveAllCategories(host.getAllApps());
                                     host.onDataChanged(true);
-                                    toast("已合并至：" + target);
+                                    toast(t("已合并至：", "Merged into: ") + I18n.displayCategory(activity, target));
                                 })
-                                .setNegativeButton("取消", null)
+                                .setNegativeButton(t(t("取消", "Cancel"), "Cancel"), null)
                                 .show();
-                    } else if ("上移一位".equals(pick)) {
+                    } else if (pick.equals(optUp)) {
                         Collections.swap(order, index, index - 1);
                         prefs.saveCategoryOrder(order);
                         host.onDataChanged(false);
                         showCategoryManager();
-                    } else if ("下移一位".equals(pick)) {
+                    } else if (pick.equals(optDown)) {
                         Collections.swap(order, index, index + 1);
                         prefs.saveCategoryOrder(order);
                         host.onDataChanged(false);
                         showCategoryManager();
                     }
                 })
-                .setNegativeButton("返回", (d, w) -> showCategoryManager())
+                .setNegativeButton(t("返回", "Back"), (d, w) -> showCategoryManager())
                 .show();
     }
 
@@ -722,7 +725,7 @@ final class DialogsController {
         prevIv.setImageDrawable(CategoryIcons.loadDrawable(activity, curSpec, catName, th.colorAccent));
         prevRow.addView(prevIv, new LinearLayout.LayoutParams(th.dp(activity, 36), th.dp(activity, 36)));
         TextView prevTxt = new TextView(activity);
-        prevTxt.setText("当前「" + catName + "」图标（轻点下方图标即可更换）");
+        prevTxt.setText(I18n.isZh(activity) ? ("当前「" + catName + "」图标（轻点下方图标即可更换）") : ("Icon for \"" + I18n.displayCategory(activity, catName) + "\" (tap below to change)"));
         prevTxt.setTextSize(13f);
         prevTxt.setTextColor(th.colorSub);
         prevTxt.setPadding(th.dp(activity, 12), 0, 0, 0);
@@ -748,7 +751,7 @@ final class DialogsController {
                     continue;
                 }
                 final String vecName = CategoryIcons.BUILTIN_NAMES[idx];
-                final String label = CategoryIcons.BUILTIN_LABELS[idx];
+                final String label = I18n.iconLabel(activity, idx);
                 boolean isSel = vecName.equals(activeVec);
 
                 LinearLayout tile = new LinearLayout(activity);
@@ -788,7 +791,7 @@ final class DialogsController {
                         prefs.setTabDisplayMode(1);
                     }
                     host.onDataChanged(false);
-                    toast("已将「" + catName + "」设为" + label);
+                    toast(I18n.isZh(activity) ? ("已将「" + catName + "」设为" + label) : ("Set icon for " + I18n.displayCategory(activity, catName) + " to " + label));
                     if (dlgRef[0] != null) dlgRef[0].dismiss();
                 });
 
@@ -801,38 +804,38 @@ final class DialogsController {
 
         ScrollView sv = new ScrollView(activity);
         sv.addView(box);
-        dlgRef[0] = builder().setTitle("设置「" + catName + "」图标")
+        dlgRef[0] = builder().setTitle(I18n.isZh(activity) ? ("设置「" + catName + "」图标") : ("Icon: " + I18n.displayCategory(activity, catName)))
                 .setView(sv)
-                .setPositiveButton("从相册选图", (d, w) -> {
+                .setPositiveButton(t("从相册选图", "From Gallery"), (d, w) -> {
                     if (prefs.getTabDisplayMode() == 0) {
                         prefs.setTabDisplayMode(1);
                     }
                     host.requestPickCategoryIcon(catName);
                 })
-                .setNeutralButton("恢复默认", (d, w) -> {
+                .setNeutralButton(t("恢复默认", "Default"), (d, w) -> {
                     prefs.setCategoryIconSpec(catName, "");
                     host.onDataChanged(false);
-                    toast("已恢复「" + catName + "」默认图标");
+                    toast(t("已恢复「" + catName + "」默认图标", "Reset icon for " + I18n.displayCategory(activity, catName)));
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(t("关闭", "Close"), null)
                 .show();
     }
 
     interface NameCallback { void onName(String name); }
 
     private void promptNewCategory(NameCallback cb) {
-        EditText et = field("分类名称（1-12字）", "", false);
-        builder().setTitle("新建分类")
+        EditText et = field(t("分类名称（1-12字）", "Category name (1-12 chars)"), "", false);
+        builder().setTitle(t("新建分类", "New Category"))
                 .setView(et)
-                .setPositiveButton("确定", (d, w) -> {
+                .setPositiveButton(t("确定", "OK"), (d, w) -> {
                     String name = RuleEngine.normalizeCategory(et.getText().toString().trim());
                     if (!RuleEngine.isValidCategory(name)) {
-                        toast("名称需为 1-12 字，且不能叫全部/常用/最近/已隐藏");
+                        toast(t("名称需为 1-12 字，且不能叫全部/常用/最近/已隐藏", "Name must be 1-12 chars and not reserved"));
                         return;
                     }
                     cb.onName(name);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(t("取消", "Cancel"), null)
                 .show();
     }
 
@@ -844,53 +847,53 @@ final class DialogsController {
         String[] items = new String[keys.size() + 1];
         for (int i = 0; i < keys.size(); i++) {
             String k = keys.get(i);
-            items[i] = "「" + k + "」 → " + rules.get(k);
+            items[i] = (I18n.isZh(activity) ? ("「" + k + "」") : ("\"" + k + "\"")) + " → " + I18n.displayCategory(activity, rules.get(k));
         }
-        items[keys.size()] = "＋ 新增关键词规则…";
+        items[keys.size()] = t("＋ 新增关键词规则…", "+ Add keyword rule…");
 
-        builder().setTitle("自定义本地规则（高于内置规则）")
+        builder().setTitle(t("自定义本地规则（高于内置规则）", "Custom Local Rules"))
                 .setItems(items, (d, which) -> {
                     if (which == keys.size()) {
                         LinearLayout box = dialogContainer();
-                        box.addView(subLabel("应用名或包名包含关键词"));
-                        EditText kwEt = field("例如：lab / 实验室 / bank", "", false);
+                        box.addView(subLabel(t("应用名或包名包含关键词", "App name or package contains keyword")));
+                        EditText kwEt = field(t("例如：lab / 实验室 / bank", "e.g. lab / bank / mail"), "", false);
                         box.addView(kwEt);
-                        box.addView(subLabel("自动归入分类"));
-                        EditText catEt = field("例如：科研工具 / 金融银行", "", false);
+                        box.addView(subLabel(t("自动归入分类", "Assign to category")));
+                        EditText catEt = field(t("例如：科研工具 / 金融银行", "e.g. Research / Finance"), "", false);
                         box.addView(catEt);
-                        builder().setTitle("新增本地规则")
+                        builder().setTitle(t("新增本地规则", "Add Local Rule"))
                                 .setView(box)
-                                .setPositiveButton("添加", (d2, w2) -> {
+                                .setPositiveButton(t("添加", "Add"), (d2, w2) -> {
                                     String kw = kwEt.getText().toString().trim();
                                     String cat = RuleEngine.normalizeCategory(catEt.getText().toString().trim());
                                     if (kw.isEmpty() || !RuleEngine.isValidCategory(cat)) {
-                                        toast("请输入有效关键词和 1-12 字分类名");
+                                        toast(t("请输入有效关键词和 1-12 字分类名", "Enter a keyword and 1-12 char category"));
                                         return;
                                     }
                                     rules.put(kw, cat);
                                     prefs.saveCustomRules(rules);
                                     host.getRepo().reResolveAllCategories(host.getAllApps());
                                     host.onDataChanged(true);
-                                    toast("已添加规则");
+                                    toast(t("已添加规则", "Rule added"));
                                 })
-                                .setNegativeButton("取消", null)
+                                .setNegativeButton(t("取消", "Cancel"), null)
                                 .show();
                     } else {
                         String rmKey = keys.get(which);
-                        builder().setTitle("删除规则")
-                                .setMessage("确认删除「" + rmKey + " → " + rules.get(rmKey) + "」？")
-                                .setPositiveButton("删除", (d2, w2) -> {
+                        builder().setTitle(t("删除规则", "Delete Rule"))
+                                .setMessage(t("确认删除「" + rmKey + " → " + rules.get(rmKey) + "」？", "Delete rule \"" + rmKey + " → " + I18n.displayCategory(activity, rules.get(rmKey)) + "\"?"))
+                                .setPositiveButton(t("删除", "Delete"), (d2, w2) -> {
                                     rules.remove(rmKey);
                                     prefs.saveCustomRules(rules);
                                     host.getRepo().reResolveAllCategories(host.getAllApps());
                                     host.onDataChanged(true);
-                                    toast("已删除");
+                                    toast(t("已删除", "Deleted"));
                                 })
-                                .setNegativeButton("取消", null)
+                                .setNegativeButton(t("取消", "Cancel"), null)
                                 .show();
                     }
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(t("关闭", "Close"), null)
                 .show();
     }
 
@@ -921,14 +924,16 @@ final class DialogsController {
                     hasNew = true;
                 }
             }
-            lines.add(item.label + "：" + item.formattedTags() + " → " + String.join(" · ", nextSet)
-                    + (hasNew ? " [新]" : ""));
+            lines.add(item.label + (I18n.isZh(activity) ? "：" : ": ")
+                    + I18n.formatTags(activity, item) + " → "
+                    + String.join(" · ", I18n.displayCategories(activity, new ArrayList<>(nextSet)))
+                    + (hasNew ? t(" [新]", " [NEW]") : ""));
         }
 
         if (pkgs.isEmpty()) {
-            builder().setTitle("AI 分类完成")
-                    .setMessage("AI 认为当前所有待分类应用均已在合适类别中，无需变更。")
-                    .setPositiveButton("知道了", null)
+            builder().setTitle(t("AI 分类完成", "AI Sort Complete"))
+                    .setMessage(t("AI 认为当前所有待分类应用均已在合适类别中，无需变更。", "AI found no changes needed for the selected apps."))
+                    .setPositiveButton(t("知道了", "OK"), null)
                     .show();
             return;
         }
@@ -939,9 +944,9 @@ final class DialogsController {
 
         LinearLayout container = dialogContainer();
         TextView summary = new TextView(activity);
-        StringBuilder sb = new StringBuilder("共 ").append(pkgs.size()).append(" 项建议变更");
-        if (multiCount > 0) sb.append("（含 ").append(multiCount).append(" 个跨类重复应用）");
-        if (!newCats.isEmpty()) sb.append("\n将新建细分分类：").append(String.join("、", newCats));
+        StringBuilder sb = new StringBuilder(I18n.isZh(activity) ? ("共 " + pkgs.size() + " 项建议变更") : (pkgs.size() + " suggested change(s)"));
+        if (multiCount > 0) sb.append(I18n.isZh(activity) ? ("（含 " + multiCount + " 个跨类重复应用）") : (" (" + multiCount + " multi-tagged)"));
+        if (!newCats.isEmpty()) sb.append(I18n.isZh(activity) ? "\n将新建细分分类：" : "\nNew categories: ").append(String.join(I18n.isZh(activity) ? "、" : ", ", newCats));
         summary.setText(sb.toString());
         summary.setTextSize(13);
         summary.setTextColor(th.colorSub);
@@ -964,10 +969,10 @@ final class DialogsController {
         ScrollView sv = new ScrollView(activity);
         sv.addView(container);
 
-        AlertDialog dialog = builder().setTitle("预览 AI 精细分类变更")
+        AlertDialog dialog = builder().setTitle(t("预览 AI 精细分类变更", "Preview AI Changes"))
                 .setView(sv)
-                .setNeutralButton("全选/反选", null)
-                .setPositiveButton("应用选中", (d, w) -> {
+                .setNeutralButton(t("全选/反选", "Toggle All"), null)
+                .setPositiveButton(t("应用选中", "Apply Selected"), (d, w) -> {
                     Map<String, List<String>> toApply = new LinkedHashMap<>();
                     for (int i = 0; i < pkgs.size(); i++) {
                         if (selected[i]) {
@@ -975,16 +980,16 @@ final class DialogsController {
                         }
                     }
                     if (toApply.isEmpty()) {
-                        toast("未选中任何变更");
+                        toast(t("未选中任何变更", "No changes selected"));
                         return;
                     }
                     prefs.saveAiSnapshot(toApply.keySet());
                     prefs.batchSetAiTags(toApply);
                     host.getRepo().reResolveAllCategories(host.getAllApps());
                     host.onDataChanged(true);
-                    toast("已应用 " + toApply.size() + " 项变更（可在「更多」中撤销）");
+                    toast(I18n.isZh(activity) ? ("已应用 " + toApply.size() + " 项变更（可在「更多」中撤销）") : ("Applied " + toApply.size() + " changes (undo in More Tools)"));
                 })
-                .setNegativeButton("放弃", null)
+                .setNegativeButton(t("放弃", "Discard"), null)
                 .show();
         // Wire toggle-all without dismissing dialog
         Button neutral = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
@@ -1002,12 +1007,12 @@ final class DialogsController {
     // ---- 7. Backup / Restore ----
     void showBackupDialog() {
         String[] opts = {
-                "导出配置到 JSON 文件（不含 API Key）",
-                "复制配置 JSON 到剪贴板",
-                "从 JSON 文件导入恢复",
-                "粘贴 JSON 文本恢复"
+                t("导出配置到 JSON 文件（不含 API Key）", "Export backup JSON file (no API key)"),
+                t("复制配置 JSON 到剪贴板", "Copy backup JSON to clipboard"),
+                t("从 JSON 文件导入恢复", "Import backup JSON file"),
+                t("粘贴 JSON 文本恢复", "Paste JSON to restore")
         };
-        builder().setTitle("备份与恢复")
+        builder().setTitle(t("备份与恢复", "Backup & Restore"))
                 .setItems(opts, (d, which) -> {
                     if (which == 0) {
                         host.requestExportDocument();
@@ -1016,30 +1021,30 @@ final class DialogsController {
                         ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                         if (cm != null) {
                             cm.setPrimaryClip(ClipData.newPlainText("appdrawer_backup", json));
-                            toast("配置 JSON 已复制到剪贴板（不含 API Key）");
+                            toast(t("配置 JSON 已复制到剪贴板（不含 API Key）", "Backup JSON copied (API key excluded)"));
                         }
                     } else if (which == 2) {
                         host.requestImportDocument();
                     } else {
-                        EditText et = field("在此粘贴导出的 JSON", "", false);
+                        EditText et = field(t("在此粘贴导出的 JSON", "Paste exported JSON here"), "", false);
                         et.setSingleLine(false);
                         et.setMinLines(4);
-                        builder().setTitle("粘贴 JSON 恢复")
+                        builder().setTitle(t("粘贴 JSON 恢复", "Paste JSON to Restore"))
                                 .setView(et)
-                                .setPositiveButton("恢复", (d2, w2) -> {
+                                .setPositiveButton(t("恢复", "Restore"), (d2, w2) -> {
                                     if (host.getPrefs().importBackupJson(et.getText().toString())) {
                                         host.getRepo().reResolveAllCategories(host.getAllApps());
                                         host.onAppearanceChanged();
-                                        toast("已恢复配置");
+                                        toast(t("已恢复配置", "Backup restored"));
                                     } else {
-                                        toast("JSON 格式无效");
+                                        toast(t("JSON 格式无效", "Invalid JSON format"));
                                     }
                                 })
-                                .setNegativeButton("取消", null)
+                                .setNegativeButton(t("取消", "Cancel"), null)
                                 .show();
                     }
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(t("关闭", "Close"), null)
                 .show();
     }
 
@@ -1056,6 +1061,8 @@ final class DialogsController {
             return false;
         }
     }
+
+    private String t(String zh, String en) { return I18n.t(activity, zh, en); }
 
     private void toast(String msg) {
         Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();

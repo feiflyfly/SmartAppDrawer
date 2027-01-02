@@ -3,9 +3,23 @@
 All notable changes to **SmartAppDrawer（智能分类抽屉）** are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and tags follow [Semantic Versioning](https://semver.org/).
 
-> All published APKs (`v2.1.3–v2.7.0`) are signed with the same official release certificate (SHA-256: `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`) and support in-place upgrades.
+> All published APKs (`v2.1.3–v2.8.0`) are signed with the same official release certificate (SHA-256: `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`) and support in-place upgrades.
 
 ## [Unreleased]
+
+## [v2.8.0] - 2027-01-02 (`versionCode 41`)
+
+### Added
+- **Automatic system-language switching (English + Simplified Chinese)**:
+  - Default `res/values/strings.xml` switched to English with `res/values-zh/strings.xml` for Simplified Chinese (app name, Quick Settings tile, widget label/layout/empty states, shortcuts, and sponsor note).
+  - Zero-dependency `I18n.java` helper mapping all 4 virtual tabs, 28 built-in categories, 8 AI provider names, 5 edge handle colors, and 24 built-in icon labels while keeping canonical stored category IDs, custom rules, and JSON backup keys unchanged.
+  - Localized `MainActivity`, `SettingsSheetHelper` (4 tabs + More Tools + diagnostics), `OnboardingSheetHelper` (4 steps), `DialogsController`, `RuleEcoHelper`, `EdgeSidebarService` notifications, `WidgetConfigActivity`, `CategoryWidgetProvider`, and `AiClient` connection diagnostics / errors.
+
+### Release Verification
+- APK: `智能分类抽屉-v2.8.0.apk` (`254,459` bytes / `248 KB`)
+- SHA-256: `00b4d8453d1d9402e763fd16ebab5baf04f6ada84a0a7b03c57fbc0952748d57`
+
+---
 
 ## [v2.7.0] - 2027-01-02 (`versionCode 40`)
 
