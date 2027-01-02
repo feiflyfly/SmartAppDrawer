@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8"><strong>⬇️ Download APK v2.6.8 (232 KB, free &amp; open source)</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.7.0"><strong>⬇️ Download APK v2.7.0 (232 KB, free &amp; open source)</strong></a>
 </p>
 
 | APK Size | Dependencies | Unit Tests | Offline Categories | AI Providers |
@@ -103,10 +103,10 @@
 
 ## Download & verification
 
-👉 **[Download the latest APK (v2.6.8)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8)**
+👉 **[Download the latest APK (v2.7.0)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.7.0)**
 
 - System: **Android 8.0+** (`minSdk 26`, `targetSdk 35`)
-- Current version: `v2.6.8` (`com.zhao.appdrawer`, **232 KB** / `238,075` bytes, in-place upgrade from `v2.0–v2.6.7`, settings kept)
+- Current version: `v2.7.0` (`com.zhao.appdrawer`, **232 KB** / `238,075` bytes, in-place upgrade from `v2.0–v2.6.8`, settings kept)
 - Official release signing certificate SHA-256:
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
@@ -146,7 +146,8 @@ SmartAppDrawer intentionally uses a direct **`build.sh` pipeline (`aapt2` → `j
 
 ## Roadmap
 
-### Done (v2.6.8)
+### Done (v2.7.0)
+- [x] **xAI Grok preset & community/privacy docs (v2.7.0)**: added first-class **xAI Grok** (`https://api.x.ai/v1` / `grok-4.3`, 8 presets total) with legacy index migration; added `PRIVACY.md` / `PRIVACY.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, ROM compatibility matrix, dynamic badges, and structured Issue forms; `CoreLogicTest` expanded to **78 passing**
 - [x] **Pure-Transparent preset, shared local wallpaper & 4-step onboarding (v2.6.4–v2.6.8)**: added zero-mask / zero-border `纯透壁纸` preset with dark-shadowed white labels; upgraded `WallpaperBlurHelper` into a unified opaque engine shared across `壁纸透视` (StackBlur) and `纯透壁纸` (sharp original) so one pick works across all presets with zero ColorOS ghosting/black-halo flashes; replaced legacy dialogs with a modern 4-step bottom-sheet `OnboardingSheetHelper`
 - [x] **Offline StackBlur wallpaper, 120Hz crossfade & ClearGridView (v2.6.0–v2.6.3)**: zero-dep, permission-free `WallpaperBlurHelper` (~11ms StackBlur), in-place 220ms `CrossfadeBackgroundDrawable`, and `ClearGridView` per-frame clear eliminating immediate-scroll double-icon ghosting
 - [x] **SplashScreen & ghost-free transitions (v2.5.1–v2.5.6)**: `ClearRootLayout` (`PorterDuff.Mode.SRC` / `CLEAR`), transparent Android 12+ SplashScreen, and permanent removal of `FLAG_BLUR_BEHIND`

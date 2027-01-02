@@ -3,18 +3,24 @@
 All notable changes to **SmartAppDrawer（智能分类抽屉）** are documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and tags follow [Semantic Versioning](https://semver.org/).
 
-> All published APKs (`v2.1.3–v2.6.8`) are signed with the same official release certificate (SHA-256: `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`) and support in-place upgrades.
+> All published APKs (`v2.1.3–v2.7.0`) are signed with the same official release certificate (SHA-256: `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`) and support in-place upgrades.
 
 ## [Unreleased]
 
+## [v2.7.0] - 2027-01-02 (`versionCode 40`)
+
 ### Added
+- First-class **xAI Grok** AI provider preset (`https://api.x.ai/v1`, default model `grok-4.3`, expanding presets from 7 to 8) with `isXaiEndpoint()` helper, diagnostic hint, backwards-compatible provider index migration (`6 → 7` for legacy Custom OpenAI users), JSON backup import guard, and 5 new unit tests (`78` total passing).
 - `PRIVACY.md`, `PRIVACY.en.md`, `CHANGELOG.md`, and `CONTRIBUTING.md` community/security documentation.
-- ROM compatibility matrix, "Why no Gradle?" engineering note, dynamic Shields.io badges, and structured GitHub Issue templates (`.github/ISSUE_TEMPLATE/bug_report.yml`, `rule_submission.yml`, `config.yml`).
-- First-class **xAI Grok** AI provider preset (`https://api.x.ai/v1`, default model `grok-4.3`) with backwards-compatible provider index migration and unit tests.
+- ROM compatibility matrix, "Why no Gradle?" engineering note, dynamic Shields.io badges (Release / dynamic total Downloads / CI / License / Android 8.0+), and structured GitHub Issue templates (`.github/ISSUE_TEMPLATE/bug_report.yml`, `rule_submission.yml`, `config.yml`).
 
 ### Changed
-- Unified APK size wording across READMEs to match the exact `v2.6.8` GitHub Release artifact (`232 KB` / `238,075 bytes`).
-- Upgraded `README.en.md` overview with a compact engineering metrics table and highlights.
+- Unified APK size wording across READMEs to match the exact GitHub Release artifact (`232 KB` / `238,075 bytes`).
+- Upgraded `README.en.md` overview with a compact 5-column engineering metrics table and highlights.
+
+### Release Verification
+- APK: `智能分类抽屉-v2.7.0.apk` (`238,075` bytes / `232 KB`)
+- SHA-256: `094f8d77712f98b90cbe99bb2979655f3f136b34d0f4a835885ba8b94b791215`
 
 ---
 
