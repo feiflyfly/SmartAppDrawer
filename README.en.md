@@ -50,14 +50,14 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/demo.gif" width="320" alt="SmartAppDrawer demo: edge floating window, streaming AI classification, pinyin initials search" />
+  <img src="docs/demo_en.gif" width="320" alt="SmartAppDrawer English UI demo: home-to-drawer launch, frosted local wallpaper with Smartisan hairline grid, and smooth close loop" />
   <br />
-  <sub>▲ Demo (8.4s loop): <b>① Edge floating window, one tap to open</b> → <b>② Streaming AI breaks up the "Life Services" mess (multi-label)</b> → <b>③ Type <code>zfb</code> to launch Alipay</b></sub>
+  <sub>▲ Demo (3.5s loop, v2.8.0 English UI): <b>Smooth launch from home screen</b> → <b>Frosted local wallpaper + Smartisan hairline grid (<code>Google · 15</code>)</b> → <b>Smooth close back to home</b></sub>
 </p>
 
-| Home (Frosted wallpaper + Smartisan grid) | Settings · Appearance | Settings · Rules & Data |
+| Home (Frosted wallpaper + Smartisan grid) | Settings · Look | Settings · Rules |
 | :---: | :---: | :---: |
-| <img src="docs/screenshot_1.jpg" width="240" alt="Home (Frosted wallpaper + Smartisan grid)" /> | <img src="docs/screenshot_2.jpg" width="240" alt="Settings · Appearance" /> | <img src="docs/screenshot_3.jpg" width="240" alt="Settings · Rules & Data" /> |
+| <img src="docs/screenshot_en_1.jpg" width="240" alt="Home (Frosted wallpaper + Smartisan grid)" /> | <img src="docs/screenshot_en_2.jpg" width="240" alt="Settings · Look" /> | <img src="docs/screenshot_en_3.jpg" width="240" alt="Settings · Rules" /> |
 
 ## Supported AI providers
 
