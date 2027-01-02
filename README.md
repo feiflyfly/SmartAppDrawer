@@ -99,6 +99,8 @@
 - **网络安全**：远程接口默认强制 HTTPS，仅 `localhost` / `127.0.0.1` 允许 HTTP。
 - **数据边界**：无广告、无弹窗、无统计 SDK、无自建后端；仅在你主动点击「AI 分类」时将待分类应用的名称、包名及本地高置信度规则提示发往你自行配置的接口。
 
+> 详细文档：[隐私政策 (PRIVACY.md)](PRIVACY.md) · [English Privacy](PRIVACY.en.md) · [更新日志 (CHANGELOG.md)](CHANGELOG.md) · [贡献指南 (CONTRIBUTING.md)](CONTRIBUTING.md)
+
 ## 下载与校验
 
 👉 **[点此下载最新版 APK（v2.6.8）](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8)**

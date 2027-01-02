@@ -87,6 +87,8 @@
 - **Network safety**: remote endpoints must use HTTPS; only `localhost` / `127.0.0.1` may use HTTP.
 - **Data boundary**: no ads, no popups, no analytics SDK, no backend of our own. Only when you tap "AI Classify" are app names, package names and local high-confidence rule hints sent to the endpoint **you** configured.
 
+> Docs: [Privacy Policy (PRIVACY.en.md)](PRIVACY.en.md) · [中文隐私政策](PRIVACY.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
 ## Download & verification
 
 👉 **[Download the latest APK (v2.6.8)](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8)**
