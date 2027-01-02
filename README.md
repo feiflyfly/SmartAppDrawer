@@ -11,7 +11,7 @@
   <a href="https://github.com/feiflyfly/SmartAppDrawer/commits/main"><img src="https://img.shields.io/github/last-commit/feiflyfly/SmartAppDrawer?style=flat-square&color=34A853" alt="Last Commit" /></a>
   <a href="https://github.com/feiflyfly/SmartAppDrawer/releases"><img src="https://img.shields.io/github/v/release/feiflyfly/SmartAppDrawer?style=flat-square&color=1A73E8&label=release" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--35)-34A853?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+" />
-  <img src="https://img.shields.io/badge/APK%20%E7%BA%AF%E4%BB%A3%E7%A0%81-~119KB-4285F4?style=flat-square" alt="Pure Code ~119KB" />
+  <img src="https://img.shields.io/badge/APK-232KB-4285F4?style=flat-square" alt="APK 232KB" />
   <a href="LICENSE"><img src="https://img.shields.io/github/license/feiflyfly/SmartAppDrawer?style=flat-square&color=EA4335" alt="MIT License" /></a>
 </p>
 
@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8"><strong>⬇️ 下载 APK v2.6.8（233KB，开源免费）</strong></a>
+  <a href="https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8"><strong>⬇️ 下载 APK v2.6.8（232 KB，开源免费）</strong></a>
 </p>
 
 ---
@@ -35,7 +35,7 @@
 | **跨场景应用** | 分类死板，一个应用只能塞一个文件夹，总在纠结放哪 | **一应用多标签**：如 `淘宝闪购 → 外卖 + 购物支付`、`交管12123 → 政务社保 + 出行地图`，右上角 `••` 一目了然 |
 | **呼出与查找** | 回桌面 → 翻页 → 进文件夹 → 慢慢扫图标 | **边缘悬浮窗点一下快速打开** + **拼音/首字母搜索直启**（输入 `zfb` 秒开支付宝） |
 | **删改成本** | 误分类想改一下得拖来拖去 | **长按右侧标签一键删/改/合并**，多标签应用自动保留其余分类 |
-| **体积与纯净度** | 动辄几十 MB，夹带推荐位、开屏广告与统计 SDK | **纯原生 Java 11 · 零第三方依赖**（纯代码约 **119KB**，含压缩 WebP 赞赏码约 **209KB**），无广告零追踪 |
+| **体积与纯净度** | 动辄几十 MB，夹带推荐位、开屏广告与统计 SDK | **纯原生 Java 11 · 零第三方依赖**（完整签名版 APK **232 KB**，含压缩 WebP 赞赏码约 33 KB），无广告零追踪 |
 | **AI 与隐私** | 要么无 AI，要么强制上传数据到厂商云端 | **自带 Key / 本地 Ollama 免 Key**，Keystore **AES-256-GCM** 硬件加密，不进云备份 |
 
 ## 截图预览
@@ -79,7 +79,7 @@
 - **宁细勿粗的分类哲学**：内置外卖、餐饮美食、买菜生鲜、快递物流、政务社保、缴费通信、运动健康、求职招聘、房产租房、数码社区、浏览器等细分规则；AI 默认鼓励新建精准小类，拒绝把不同用途的应用强行塞进「生活服务 / 工具」。
 - **一应用多分类（允许重复）**：如 `淘宝闪购 → 外卖 · 购物支付`、`美团 → 外卖 · 餐饮美食`、`交管12123 → 政务社保 · 出行地图`、`Chrome → Google系列 · 浏览器`，卡片右上角 `••` 胶囊标识跨类应用。
 - **极低成本删改**：长按右侧分类标签即可一键删除 / 重命名 / 合并 / 用 AI 细分重排（多标签应用仅移除该标签，其余归入「其他」）；分类内长按应用可一键移出；支持多选批量管理、AI 预览勾选与一键撤销。
-- **极速与轻量**：纯 Android SDK（Java 11）零第三方依赖（纯代码约 **119KB**，含压缩 WebP 赞赏二维码约 **209KB**）；输入搜索词时默认跨「全部」应用检索（`已隐藏` 页除外），支持拼音全拼与首字母搜索回车直启。
+- **极速与轻量**：纯 Android SDK（Java 11）零第三方依赖（完整签名版 APK **232 KB**，含压缩 WebP 赞赏二维码约 33 KB 与离线词典约 17 KB）；输入搜索词时默认跨「全部」应用检索（`已隐藏` 页除外），支持拼音全拼与首字母搜索回车直启。
 - **流式并发 AI & 分阶段诊断**：多批次时首批先行统一定名（避免「外卖 / 外卖配送」同义分裂），后续 **3 路并发**；内置 DNS / TCP / TLS / HTTP 四段连接诊断与高置信度 `已知:` 规则提示。
 - **Google 风格质感与预设挡位**：Google 四色立体渐变矢量图标、双层高光毛玻璃卡片、单行等高自动省略、矢量顶部栏与搜索胶囊、右侧标签字阶分层、Android 12+ 真实壁纸模糊、深浅色自适应；内置「视觉最佳（默认）/ 壁纸毛玻璃 / 极简纯净」预设挡位与一键恢复默认。
 - **人体工学边缘悬浮窗 & 小组件**：Quick Settings 磁贴、桌面分类小组件与默认右下舒适握持位（右缘 64%、透明度 35%、88×5dp、隐形热区保底 16dp）的边缘悬浮窗（点一下快速打开、方便快捷），支持实时预览并自由调节颜色、透明度、长短与宽窄。
@@ -106,11 +106,22 @@
 👉 **[点此下载最新版 APK（v2.6.8）](https://github.com/feiflyfly/SmartAppDrawer/releases/tag/v2.6.8)**
 
 - 支持系统：**Android 8.0+**（`minSdk 26`，`targetSdk 35`）
-- 当前版本：`v2.6.8`（`com.zhao.appdrawer`，约 **233KB**，可覆盖安装升级 `v2.0–v2.6.7`）
+- 当前版本：`v2.6.8`（`com.zhao.appdrawer`，**232 KB** / `238,075` bytes，可覆盖安装升级 `v2.0–v2.6.7`）
 - 作者官方 Release 签名证书 SHA-256：
   `fe6ef58a4bc345445764cc4c77541f630c1bb333d918db525de6007f6f42c80e`
 
 > 如自行重新生成 keystore 签名，请勿覆盖官方版安装（需先卸载或保持同一签名文件）。
+
+### ROM 兼容性矩阵
+
+| 系统 / ROM | 实测状态 | 壁纸毛玻璃 / 纯透建议与说明 | 边缘悬浮窗防误杀提示 |
+| :--- | :--- | :--- | :--- |
+| **ColorOS（一加 15T）** | 已实测优化（v2.6.8） | 推荐使用「选择本地壁纸」（统一实心引擎，零残影 / 零黑底 / 120Hz 顺滑）；系统实时壁纸模式受桌面退场机制影响，热启动瞬间可能短暂出现桌面元素过渡 | 建议设为「允许后台运行 / 无耗电限制」并开启「允许自启动」 |
+| **Pixel / 原生 Android** | 待实测 / 欢迎 PR 反馈 | 欢迎提交真机测试结果 | 建议在应用电池设置中设为「无限制」 |
+| **HyperOS（小米 / Redmi）** | 待实测 / 欢迎 PR 反馈 | 欢迎提交真机测试结果 | 建议在耗电管理中设为「无限制」并开启「自启动」（见 [图文教程](docs/USER_GUIDE.md)） |
+| **One UI（三星）** | 待实测 / 欢迎 PR 反馈 | 欢迎提交真机测试结果 | 建议将应用移出深度休眠列表 |
+| **OriginOS（vivo / iQOO）** | 待实测 / 欢迎 PR 反馈 | 欢迎提交真机测试结果 | 建议开启「允许后台高耗电 / 自启动」 |
+| **HarmonyOS（兼容 Android 模式）** | 待实测 / 欢迎 PR 反馈 | 欢迎提交真机测试结果 | 建议在应用启动管理中改为手动管理并允许后台活动 |
 
 ## 从源码构建
 
@@ -124,8 +135,16 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 ```
 
 - 构建脚本不会内置任何默认密码；若 `keystore/appdrawer-release.jks` 不存在，将自动生成一份本地签名文件（**切勿提交 `.jks` 文件到 Git 仓库**）。
-- 构建产物位于 `dist/智能分类抽屉-v2.6.8.apk`。
-- 核心逻辑单元测试：`tests/CoreLogicTest.java`（需配合 `org.json` 实现运行，涵盖 `RuleEngine`、`PinyinHelper` 与 `AiClient` 解析，当前 73 项用例全部通过）。
+- 构建产物位于 `dist/智能分类抽屉-v2.6.8.apk`（`232 KB`）。
+- 核心逻辑单元测试：`tests/CoreLogicTest.java`（需配合 `org.json` 运行，涵盖 `RuleEngine`、`PinyinHelper` 与 `AiClient`，详见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
+
+### 为什么不用 Gradle？
+
+本项目故意采用 **`build.sh` 直接调用 `aapt2` → `javac` → `d8` → `zipalign` → `apksigner`** 的极简原生流水线，而没有引入 Gradle / Kotlin：
+
+- **零第三方依赖**：运行时仅依赖标准 Android SDK（API 26–35），没有传递依赖与供应链膨胀，完整签名 APK 仅 **232 KB**。
+- **构建秒级透明**：无需下载数百 MB 的 Gradle Daemon 与缓存，从资源编译到签名每一步均可直接审计、几秒内完成。
+- **极易复现**：只需 JDK 11 + Android SDK 即可在任意 Linux / macOS 环境离线构建（也降低了开源审计与二次定制门槛）。
 
 ## Roadmap / 待办事项
 
@@ -134,6 +153,7 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 - [x] **本地离线高斯模糊壁纸与 120Hz 无感切换（v2.6.0–v2.6.3）**：新增零依赖、免存储权限的 `WallpaperBlurHelper`（StackBlur，420×910 仅 11ms）与 `CrossfadeBackgroundDrawable` 220ms 原地平滑过渡；新增 `ClearGridView` 逐帧显式清理，彻底根除刚启动立即滑动时的双图标重影
 - [x] **冷启动透明过渡与无重影优化（v2.5.1–v2.5.6）**：`ClearRootLayout`（`PorterDuff.Mode.SRC` / `CLEAR`）消除半透明滚动重影；Android 12+ 透明 `SplashScreen` 消除冷启动大图标残留；彻底移除引发 ColorOS 热启动黑底/光晕的 `FLAG_BLUR_BEHIND`
 - [x] **模块化 4 标签分组卡片轻设置页（v2.5.0）**：拆出独立 `SettingsSheetHelper`，全新底部 `外观 / 规则 / 把手 / AI` 分栏设置与「更多工具」卡片菜单
+- [x] **工程化与规则生态闭环（v2.4.0）**：接入 GitHub Actions 自动校验 `default_rules.json` 与 `CoreLogicTest` 单元测试，提供规则投稿入口与 Issue / PR 模板
 - [x] 纯原生 Java 11 零依赖构建、Google 四色矢量图标与双层毛玻璃质感
 - [x] 「宁细勿粗」多标签分类、流式 3 路并发 AI 与 `已知:` 高置信度规则提示
 - [x] 搜索默认检索「全部」应用、外观预设挡位（「视觉最佳」默认）与一键恢复默认
@@ -146,7 +166,7 @@ export APP_KS_ALIAS="appdrawer"   # 可选，默认 appdrawer
 - [ ] **视觉与交互进阶**：适配 Material You 动态取色、分类图标定制与侧滑触感反馈
 - [ ] **新装应用增量提示与云备份**：自动识别新安装 / 卸载应用并一键补分类，探索 WebDAV 加密同步配置
 - [ ] **国际化与无障碍优化**：补全英文界面、TalkBack 无障碍朗读标签及大字号排版适配
-- [ ] **工程化与社区协作**：接入 GitHub Actions 自动编译与单元测试，完善分类规则 PR 模板
+- [ ] **CI 自动构建签名 APK 校验**：在现有规则校验与单元测试之外，探索无私钥编译验证
 
 > 有特别想要的功能？欢迎在 [Issues](https://github.com/feiflyfly/SmartAppDrawer/issues) 提建议，或者直接给 `assets/default_rules.json` 提 PR！
 
